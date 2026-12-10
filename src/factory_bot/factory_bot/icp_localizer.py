@@ -31,7 +31,6 @@ from tf2_ros import TransformBroadcaster
 
 from factory_bot.compare_maps import load_map
 from factory_bot.map_source import resolve_map_yaml
-from factory_bot.icp import WallLookup, icp_localize, relocalize, scan_to_points
 
 
 def stamp_to_sec(stamp):
@@ -70,16 +69,30 @@ class IcpLocalizer(Node):
         self.declare_parameter("max_jump", 0.50)                   # ... and the correction is < 0.5 m
         self.declare_parameter("lost_after", 10)                   # rejected this many in a row = lost
         self.declare_parameter("recovery_min_matched", 0.80)       # a recovery must fit this well
+        self.declare_parameter("icp_backend", "python")            # python (default) or c
         get = lambda n: self.get_parameter(n).value               # noqa: E731
         self.robot = get("robot")
         self.initial = tuple(get("initial_pose"))
         self.every = int(get("every_n_scans"))
+        backend = str(get("icp_backend")).lower()
+        if backend not in ("python", "c"):
+            raise ValueError("icp_backend must be 'python' or 'c'")
 
         map_yaml = resolve_map_yaml(get("map_yaml"))
         self.map_yaml = map_yaml; self.instance_id = uuid.uuid4().hex
         occupied, res, origin = load_map(map_yaml)
-        self.walls = WallLookup(occupied, res, origin, max_distance=0.5)
-        self.get_logger().info(f"{self.robot}: map {map_yaml} loaded, {len(self.walls.walls)} wall cells")
+        if backend == "c":
+            from factory_bot.native_mapping import NativeIcp, icp_localize, relocalize, scan_to_points
+            self.walls = NativeIcp(occupied, res, origin, max_distance=0.5)
+            wall_count = int(occupied.sum())
+        else:
+            from factory_bot.icp import WallLookup, icp_localize, relocalize, scan_to_points
+            self.walls = WallLookup(occupied, res, origin, max_distance=0.5)
+            wall_count = len(self.walls.walls)
+        self.scan_to_points = scan_to_points
+        self.icp_localize = icp_localize
+        self.relocalize = relocalize
+        self.get_logger().info(f"{self.robot}: map {map_yaml} loaded, {wall_count} wall cells ({backend})")
 
         self.correction = None                    # map -> odom, set when the first odometry arrives
         self.odom_hist = collections.deque(maxlen=100)        # recent (time, x, y, yaw) in odom frame
@@ -118,11 +131,11 @@ class IcpLocalizer(Node):
             return
         odom = best[1:]
         guess = compose(self.correction, odom)    # where odometry says we are on the map
-        points = scan_to_points(msg.ranges, msg.angle_min, msg.angle_increment,
+        points = self.scan_to_points(msg.ranges, msg.angle_min, msg.angle_increment,
                                 msg.range_min, msg.range_max, self.get_parameter("laser_x").value)
         if len(points) < 20:
             return
-        pose, info = icp_localize(points, guess, self.walls,
+        pose, info = self.icp_localize(points, guess, self.walls,
                                   max_distance=self.get_parameter("max_pair_distance").value)
         self.stats["tried"] += 1
         jump = math.hypot(pose[0] - guess[0], pose[1] - guess[1])
@@ -156,7 +169,7 @@ class IcpLocalizer(Node):
             return None
         self.get_logger().warn(f"{self.robot}: LOST (ICP failed {self.rejected_in_row} times in a row) "
                                f"- searching around the odometry guess")
-        pose, info = relocalize(points, guess, self.walls)
+        pose, info = self.relocalize(points, guess, self.walls)
         if info["matched"] >= self.get_parameter("recovery_min_matched").value \
                 and info["rms"] <= self.get_parameter("max_rms").value:
             self.correction = compose(pose, inverse(odom))

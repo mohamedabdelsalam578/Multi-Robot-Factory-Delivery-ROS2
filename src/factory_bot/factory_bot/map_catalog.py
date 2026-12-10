@@ -78,10 +78,11 @@ def freeze_map(asset, directory):
 
 
 def navigation_command(path, robots, algorithm='astar', controller='pure_pursuit', traffic=True,
-                       poses=None, profiles=None):
+                       poses=None, profiles=None, icp_backend='python'):
     """Argument vector only: no shell, command interpolation or process execution."""
     return ['ros2', 'launch', 'factory_bot', 'navigation_group.launch.py', 'map:='+str(path),
             'robots:='+','.join(robots), 'algorithm:='+algorithm, 'controller:='+controller,
+            'icp_backend:='+icp_backend,
             'traffic:='+str(bool(traffic)).lower(), 'initial_poses:='+json.dumps(poses or {}),
             'profiles:='+json.dumps(profiles or {})]
 

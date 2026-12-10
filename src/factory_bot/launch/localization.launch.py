@@ -42,7 +42,8 @@ def launch_setup(context, *args, **kwargs):
         actions.append(Node(package="factory_bot", executable="icp_localizer", name="icp_localizer",
                             namespace=r, output="screen",
                             parameters=[{"use_sim_time": True, "robot": r, "map_yaml": map_yaml,
-                                         "initial_pose": start}]))
+                                         "initial_pose": start,
+                                         "icp_backend": LaunchConfiguration("icp_backend").perform(context)}]))
     return actions
 
 
@@ -52,5 +53,6 @@ def generate_launch_description():
         DeclareLaunchArgument("robots", default_value="robot1,robot2"),
         DeclareLaunchArgument("map", default_value=default_map),
         DeclareLaunchArgument("initial_poses", default_value="{}"),
+        DeclareLaunchArgument("icp_backend", default_value="python", description="python or c"),
         OpaqueFunction(function=launch_setup),
     ])

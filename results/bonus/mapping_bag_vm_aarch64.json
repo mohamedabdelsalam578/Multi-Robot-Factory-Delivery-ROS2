@@ -1,0 +1,705 @@
+{
+  "mode": "bag",
+  "bag": "mapping_20261023_230335",
+  "truth_offset": 1.0,
+  "scans": 1205,
+  "every_n_scans": 4,
+  "repeats": 5,
+  "anchor": [
+    -1.2656542480726785e-14,
+    0.0,
+    -1.342208599609358e-16
+  ],
+  "anchor_source": "first ground truth",
+  "platform": {
+    "machine": "Linux-6.8.0-146-generic-aarch64-with-glibc2.39",
+    "processor": "aarch64",
+    "cpu_count": 6,
+    "python": "3.12.3",
+    "numpy": "1.26.4",
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "c_timing_includes_ctypes_overhead": true
+  },
+  "native_library_load_seconds": 0.000589214,
+  "native_library_path": "/home/ubuntu/gate/a2-s7-synth/install/factory_mapping_c/lib/libfactory_mapping_c.so",
+  "note": "C timing includes the ctypes call overhead",
+  "icp_equivalence_note": "Near-tied relocalization candidates can start from different candidates in C and Python and so report different iteration counts while reaching the same pose; the timed ICP pipeline covers scan conversion plus localization, not relocalization.",
+  "timing_method": "ms_per_scan is elapsed scan time divided by scan count, summarized as median/min/max across repeats. Grid or wall-table creation is timed once per replay in setup_seconds. ICP scan time includes scan-to-points and localization. Input generation, map loading, native library loading, result extraction and equality checks are excluded from scan time.",
+  "modes": {
+    "ogm": {
+      "summaries": {
+        "python": {
+          "scans": 1205,
+          "setup_seconds": 2.325e-05,
+          "elapsed_seconds": 5.844350029999999,
+          "cpu_seconds": 5.847878981999999,
+          "ms_per_scan": 4.850083012448133,
+          "median_scan_ms": 5.010212,
+          "p95_scan_ms": 6.1501969999999995,
+          "keyframes": 0,
+          "truth_pairs": 1205,
+          "position_rmse_m": 1.9415131182988028,
+          "yaw_rmse_deg": 26.756920675048303,
+          "known_percent": 72.43666446608351,
+          "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94",
+          "setup_seconds_min": 1.9917e-05,
+          "setup_seconds_max": 3.1e-05,
+          "elapsed_seconds_min": 5.736628039,
+          "elapsed_seconds_max": 6.067540404000001,
+          "cpu_seconds_min": 5.740409186000001,
+          "cpu_seconds_max": 6.071232979999998,
+          "ms_per_scan_min": 4.760687169294606,
+          "ms_per_scan_max": 5.0353032398340245,
+          "median_scan_ms_min": 4.988003,
+          "median_scan_ms_max": 5.270256,
+          "p95_scan_ms_min": 5.9214114,
+          "p95_scan_ms_max": 6.345256399999999
+        },
+        "c": {
+          "scans": 1205,
+          "setup_seconds": 4.7167e-05,
+          "elapsed_seconds": 0.630974252,
+          "cpu_seconds": 0.6320404970000002,
+          "ms_per_scan": 0.5236300846473029,
+          "median_scan_ms": 0.543838,
+          "p95_scan_ms": 0.6844391999999999,
+          "keyframes": 0,
+          "truth_pairs": 1205,
+          "position_rmse_m": 1.9415131182988028,
+          "yaw_rmse_deg": 26.756920675048303,
+          "known_percent": 72.43666446608351,
+          "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94",
+          "setup_seconds_min": 4.2126e-05,
+          "setup_seconds_max": 7.3625e-05,
+          "elapsed_seconds_min": 0.601938571,
+          "elapsed_seconds_max": 0.693081367,
+          "cpu_seconds_min": 0.6029146640000036,
+          "cpu_seconds_max": 0.6943807890000002,
+          "ms_per_scan_min": 0.4995340838174274,
+          "ms_per_scan_max": 0.5751712589211618,
+          "median_scan_ms_min": 0.527589,
+          "median_scan_ms_max": 0.592339,
+          "p95_scan_ms_min": 0.6541304,
+          "p95_scan_ms_max": 0.8120994
+        }
+      },
+      "trials": {
+        "python": [
+          {
+            "scans": 1205,
+            "setup_seconds": 3.1e-05,
+            "elapsed_seconds": 5.736628039,
+            "cpu_seconds": 5.740409186000001,
+            "ms_per_scan": 4.760687169294606,
+            "median_scan_ms": 4.988003,
+            "p95_scan_ms": 5.9555869999999995,
+            "keyframes": 0,
+            "truth_pairs": 1205,
+            "position_rmse_m": 1.9415131182988028,
+            "yaw_rmse_deg": 26.756920675048303,
+            "known_percent": 72.43666446608351,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 2.325e-05,
+            "elapsed_seconds": 5.844350029999999,
+            "cpu_seconds": 5.847878981999999,
+            "ms_per_scan": 4.850083012448133,
+            "median_scan_ms": 5.073837,
+            "p95_scan_ms": 6.1501969999999995,
+            "keyframes": 0,
+            "truth_pairs": 1205,
+            "position_rmse_m": 1.9415131182988028,
+            "yaw_rmse_deg": 26.756920675048303,
+            "known_percent": 72.43666446608351,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 2.0917e-05,
+            "elapsed_seconds": 5.863328867,
+            "cpu_seconds": 5.867286020999998,
+            "ms_per_scan": 4.865833084647303,
+            "median_scan_ms": 5.005587,
+            "p95_scan_ms": 6.170446399999999,
+            "keyframes": 0,
+            "truth_pairs": 1205,
+            "position_rmse_m": 1.9415131182988028,
+            "yaw_rmse_deg": 26.756920675048303,
+            "known_percent": 72.43666446608351,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 2.3917e-05,
+            "elapsed_seconds": 6.067540404000001,
+            "cpu_seconds": 6.071232979999998,
+            "ms_per_scan": 5.0353032398340245,
+            "median_scan_ms": 5.270256,
+            "p95_scan_ms": 6.345256399999999,
+            "keyframes": 0,
+            "truth_pairs": 1205,
+            "position_rmse_m": 1.9415131182988028,
+            "yaw_rmse_deg": 26.756920675048303,
+            "known_percent": 72.43666446608351,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 1.9917e-05,
+            "elapsed_seconds": 5.7463595100000004,
+            "cpu_seconds": 5.749711645000001,
+            "ms_per_scan": 4.768763078838174,
+            "median_scan_ms": 5.010212,
+            "p95_scan_ms": 5.9214114,
+            "keyframes": 0,
+            "truth_pairs": 1205,
+            "position_rmse_m": 1.9415131182988028,
+            "yaw_rmse_deg": 26.756920675048303,
+            "known_percent": 72.43666446608351,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          }
+        ],
+        "c": [
+          {
+            "scans": 1205,
+            "setup_seconds": 7.3625e-05,
+            "elapsed_seconds": 0.6191514899999999,
+            "cpu_seconds": 0.6205871230000009,
+            "ms_per_scan": 0.5138186639004149,
+            "median_scan_ms": 0.533463,
+            "p95_scan_ms": 0.6828648,
+            "keyframes": 0,
+            "truth_pairs": 1205,
+            "position_rmse_m": 1.9415131182988028,
+            "yaw_rmse_deg": 26.756920675048303,
+            "known_percent": 72.43666446608351,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 4.2126e-05,
+            "elapsed_seconds": 0.630974252,
+            "cpu_seconds": 0.6320404970000002,
+            "ms_per_scan": 0.5236300846473029,
+            "median_scan_ms": 0.543838,
+            "p95_scan_ms": 0.6844391999999999,
+            "keyframes": 0,
+            "truth_pairs": 1205,
+            "position_rmse_m": 1.9415131182988028,
+            "yaw_rmse_deg": 26.756920675048303,
+            "known_percent": 72.43666446608351,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 6.575e-05,
+            "elapsed_seconds": 0.690142877,
+            "cpu_seconds": 0.6914041230000016,
+            "ms_per_scan": 0.5727326780082987,
+            "median_scan_ms": 0.556088,
+            "p95_scan_ms": 0.8120994,
+            "keyframes": 0,
+            "truth_pairs": 1205,
+            "position_rmse_m": 1.9415131182988028,
+            "yaw_rmse_deg": 26.756920675048303,
+            "known_percent": 72.43666446608351,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 4.2626e-05,
+            "elapsed_seconds": 0.693081367,
+            "cpu_seconds": 0.6943807890000002,
+            "ms_per_scan": 0.5751712589211618,
+            "median_scan_ms": 0.592339,
+            "p95_scan_ms": 0.7810903999999999,
+            "keyframes": 0,
+            "truth_pairs": 1205,
+            "position_rmse_m": 1.9415131182988028,
+            "yaw_rmse_deg": 26.756920675048303,
+            "known_percent": 72.43666446608351,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 4.7167e-05,
+            "elapsed_seconds": 0.601938571,
+            "cpu_seconds": 0.6029146640000036,
+            "ms_per_scan": 0.4995340838174274,
+            "median_scan_ms": 0.527589,
+            "p95_scan_ms": 0.6541304,
+            "keyframes": 0,
+            "truth_pairs": 1205,
+            "position_rmse_m": 1.9415131182988028,
+            "yaw_rmse_deg": 26.756920675048303,
+            "known_percent": 72.43666446608351,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          }
+        ]
+      },
+      "run_order": [
+        [
+          "python",
+          "c"
+        ],
+        [
+          "c",
+          "python"
+        ],
+        [
+          "python",
+          "c"
+        ],
+        [
+          "c",
+          "python"
+        ],
+        [
+          "python",
+          "c"
+        ]
+      ],
+      "wall_speedup": 9.262422375358671,
+      "max_position_difference_m": 0.0,
+      "max_yaw_difference_rad": 0.0,
+      "equal_probability_cells_percent": 100.0,
+      "note": "C timing includes the ctypes call overhead"
+    },
+    "slam": {
+      "summaries": {
+        "python": {
+          "scans": 1205,
+          "setup_seconds": 3.775e-05,
+          "elapsed_seconds": 4.020806523,
+          "cpu_seconds": 4.024102153000001,
+          "ms_per_scan": 3.336768898755187,
+          "median_scan_ms": 0.082334,
+          "p95_scan_ms": 8.423792399999998,
+          "keyframes": 577,
+          "truth_pairs": 1205,
+          "position_rmse_m": 0.021256501978158857,
+          "yaw_rmse_deg": 0.2118862796916384,
+          "known_percent": 56.20151840237663,
+          "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94",
+          "setup_seconds_min": 2.4083e-05,
+          "setup_seconds_max": 4.7917e-05,
+          "elapsed_seconds_min": 3.483638347,
+          "elapsed_seconds_max": 5.117742534,
+          "cpu_seconds_min": 3.485382903999998,
+          "cpu_seconds_max": 5.121474898000002,
+          "ms_per_scan_min": 2.8909861800829875,
+          "ms_per_scan_max": 4.2470892398340245,
+          "median_scan_ms_min": 0.041459,
+          "median_scan_ms_max": 0.200127,
+          "p95_scan_ms_min": 7.070405399999998,
+          "p95_scan_ms_max": 13.9643272
+        },
+        "c": {
+          "scans": 1205,
+          "setup_seconds": 5.3251e-05,
+          "elapsed_seconds": 0.362897411,
+          "cpu_seconds": 0.36393487300000515,
+          "ms_per_scan": 0.3011596771784233,
+          "median_scan_ms": 0.028583,
+          "p95_scan_ms": 0.7746651999999999,
+          "keyframes": 577,
+          "truth_pairs": 1205,
+          "position_rmse_m": 0.02125650197817031,
+          "yaw_rmse_deg": 0.2118862796916384,
+          "known_percent": 56.20151840237663,
+          "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94",
+          "setup_seconds_min": 4.0751e-05,
+          "setup_seconds_max": 0.00015896,
+          "elapsed_seconds_min": 0.330040186,
+          "elapsed_seconds_max": 0.743997244,
+          "cpu_seconds_min": 0.3310020819999977,
+          "cpu_seconds_max": 0.7489134150000041,
+          "ms_per_scan_min": 0.27389227053941906,
+          "ms_per_scan_max": 0.6174250987551867,
+          "median_scan_ms_min": 0.017917,
+          "median_scan_ms_max": 0.20946,
+          "p95_scan_ms_min": 0.6912976,
+          "p95_scan_ms_max": 2.4140971999999996
+        }
+      },
+      "trials": {
+        "python": [
+          {
+            "scans": 1205,
+            "setup_seconds": 2.4083e-05,
+            "elapsed_seconds": 3.483638347,
+            "cpu_seconds": 3.485382903999998,
+            "ms_per_scan": 2.8909861800829875,
+            "median_scan_ms": 0.041459,
+            "p95_scan_ms": 7.070405399999998,
+            "keyframes": 577,
+            "truth_pairs": 1205,
+            "position_rmse_m": 0.021256501978158857,
+            "yaw_rmse_deg": 0.2118862796916384,
+            "known_percent": 56.20151840237663,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 4.4543e-05,
+            "elapsed_seconds": 4.020806523,
+            "cpu_seconds": 4.024102153000001,
+            "ms_per_scan": 3.336768898755187,
+            "median_scan_ms": 0.082334,
+            "p95_scan_ms": 8.399318000000001,
+            "keyframes": 577,
+            "truth_pairs": 1205,
+            "position_rmse_m": 0.021256501978158857,
+            "yaw_rmse_deg": 0.2118862796916384,
+            "known_percent": 56.20151840237663,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 3.775e-05,
+            "elapsed_seconds": 4.014888604,
+            "cpu_seconds": 4.017814109,
+            "ms_per_scan": 3.3318577626556016,
+            "median_scan_ms": 0.070542,
+            "p95_scan_ms": 8.423792399999998,
+            "keyframes": 577,
+            "truth_pairs": 1205,
+            "position_rmse_m": 0.021256501978158857,
+            "yaw_rmse_deg": 0.2118862796916384,
+            "known_percent": 56.20151840237663,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 2.7667e-05,
+            "elapsed_seconds": 4.1539534279999994,
+            "cpu_seconds": 4.158380819000001,
+            "ms_per_scan": 3.4472642556016595,
+            "median_scan_ms": 0.107834,
+            "p95_scan_ms": 9.729005199999998,
+            "keyframes": 577,
+            "truth_pairs": 1205,
+            "position_rmse_m": 0.021256501978158857,
+            "yaw_rmse_deg": 0.2118862796916384,
+            "known_percent": 56.20151840237663,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 4.7917e-05,
+            "elapsed_seconds": 5.117742534,
+            "cpu_seconds": 5.121474898000002,
+            "ms_per_scan": 4.2470892398340245,
+            "median_scan_ms": 0.200127,
+            "p95_scan_ms": 13.9643272,
+            "keyframes": 577,
+            "truth_pairs": 1205,
+            "position_rmse_m": 0.021256501978158857,
+            "yaw_rmse_deg": 0.2118862796916384,
+            "known_percent": 56.20151840237663,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          }
+        ],
+        "c": [
+          {
+            "scans": 1205,
+            "setup_seconds": 5.875e-05,
+            "elapsed_seconds": 0.362897411,
+            "cpu_seconds": 0.36393487300000515,
+            "ms_per_scan": 0.3011596771784233,
+            "median_scan_ms": 0.017917,
+            "p95_scan_ms": 0.7746651999999999,
+            "keyframes": 577,
+            "truth_pairs": 1205,
+            "position_rmse_m": 0.02125650197817031,
+            "yaw_rmse_deg": 0.2118862796916384,
+            "known_percent": 56.20151840237663,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 4.0751e-05,
+            "elapsed_seconds": 0.385985395,
+            "cpu_seconds": 0.38743233199999594,
+            "ms_per_scan": 0.32031982987551866,
+            "median_scan_ms": 0.040334,
+            "p95_scan_ms": 0.8628321999999999,
+            "keyframes": 577,
+            "truth_pairs": 1205,
+            "position_rmse_m": 0.02125650197817031,
+            "yaw_rmse_deg": 0.2118862796916384,
+            "known_percent": 56.20151840237663,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 5.3251e-05,
+            "elapsed_seconds": 0.330040186,
+            "cpu_seconds": 0.3310020819999977,
+            "ms_per_scan": 0.27389227053941906,
+            "median_scan_ms": 0.028583,
+            "p95_scan_ms": 0.6912976,
+            "keyframes": 577,
+            "truth_pairs": 1205,
+            "position_rmse_m": 0.02125650197817031,
+            "yaw_rmse_deg": 0.2118862796916384,
+            "known_percent": 56.20151840237663,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 4.8375e-05,
+            "elapsed_seconds": 0.333671541,
+            "cpu_seconds": 0.33465891499999856,
+            "ms_per_scan": 0.27690584315352695,
+            "median_scan_ms": 0.027041,
+            "p95_scan_ms": 0.7077060000000001,
+            "keyframes": 577,
+            "truth_pairs": 1205,
+            "position_rmse_m": 0.02125650197817031,
+            "yaw_rmse_deg": 0.2118862796916384,
+            "known_percent": 56.20151840237663,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 0.00015896,
+            "elapsed_seconds": 0.743997244,
+            "cpu_seconds": 0.7489134150000041,
+            "ms_per_scan": 0.6174250987551867,
+            "median_scan_ms": 0.20946,
+            "p95_scan_ms": 2.4140971999999996,
+            "keyframes": 577,
+            "truth_pairs": 1205,
+            "position_rmse_m": 0.02125650197817031,
+            "yaw_rmse_deg": 0.2118862796916384,
+            "known_percent": 56.20151840237663,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          }
+        ]
+      },
+      "run_order": [
+        [
+          "python",
+          "c"
+        ],
+        [
+          "c",
+          "python"
+        ],
+        [
+          "python",
+          "c"
+        ],
+        [
+          "c",
+          "python"
+        ],
+        [
+          "python",
+          "c"
+        ]
+      ],
+      "wall_speedup": 11.079733283079277,
+      "max_position_difference_m": 2.8435583831733384e-14,
+      "max_yaw_difference_rad": 0.0,
+      "equal_probability_cells_percent": 100.0,
+      "note": "C timing includes the ctypes call overhead"
+    },
+    "icp": {
+      "summaries": {
+        "python": {
+          "scans": 1205,
+          "setup_seconds": 0.060062755,
+          "elapsed_seconds": 1.9029443160000001,
+          "cpu_seconds": 1.9034179100000017,
+          "ms_per_scan": 1.579206901244813,
+          "median_scan_ms": 1.668723,
+          "p95_scan_ms": 1.9321512,
+          "mean_matched": 0.33345213063739454,
+          "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94",
+          "setup_seconds_min": 0.059185498,
+          "setup_seconds_max": 0.148469809,
+          "elapsed_seconds_min": 1.869373257,
+          "elapsed_seconds_max": 2.878733088,
+          "cpu_seconds_min": 1.8698596169999888,
+          "cpu_seconds_max": 2.8804640329999955,
+          "ms_per_scan_min": 1.5513471012448135,
+          "ms_per_scan_max": 2.3889901145228216,
+          "median_scan_ms_min": 1.648682,
+          "median_scan_ms_max": 1.730849,
+          "p95_scan_ms_min": 1.8694336,
+          "p95_scan_ms_max": 6.495534599999999
+        },
+        "c": {
+          "scans": 1205,
+          "setup_seconds": 0.026589368,
+          "elapsed_seconds": 0.045251673,
+          "cpu_seconds": 0.04555329100000449,
+          "ms_per_scan": 0.03755325560165976,
+          "median_scan_ms": 0.037583,
+          "p95_scan_ms": 0.0488172,
+          "mean_matched": 0.33345213063739454,
+          "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94",
+          "setup_seconds_min": 0.026232322,
+          "setup_seconds_max": 0.027213873,
+          "elapsed_seconds_min": 0.044662567,
+          "elapsed_seconds_max": 0.046094119999999995,
+          "cpu_seconds_min": 0.04491466599999683,
+          "cpu_seconds_max": 0.04641920800000321,
+          "ms_per_scan_min": 0.03706437095435685,
+          "ms_per_scan_max": 0.038252381742738595,
+          "median_scan_ms_min": 0.037417,
+          "median_scan_ms_max": 0.03775,
+          "p95_scan_ms_min": 0.046016999999999995,
+          "p95_scan_ms_max": 0.053959
+        }
+      },
+      "trials": {
+        "python": [
+          {
+            "scans": 1205,
+            "setup_seconds": 0.148469809,
+            "elapsed_seconds": 2.878733088,
+            "cpu_seconds": 2.8804640329999955,
+            "ms_per_scan": 2.3889901145228216,
+            "median_scan_ms": 1.730849,
+            "p95_scan_ms": 6.495534599999999,
+            "mean_matched": 0.33345213063739454,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 0.060062755,
+            "elapsed_seconds": 1.8783767740000001,
+            "cpu_seconds": 1.8787937019999958,
+            "ms_per_scan": 1.558818899585062,
+            "median_scan_ms": 1.648682,
+            "p95_scan_ms": 1.9314011999999998,
+            "mean_matched": 0.33345213063739454,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 0.060683512,
+            "elapsed_seconds": 1.9029443160000001,
+            "cpu_seconds": 1.9034179100000017,
+            "ms_per_scan": 1.579206901244813,
+            "median_scan_ms": 1.668723,
+            "p95_scan_ms": 1.9321512,
+            "mean_matched": 0.33345213063739454,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 0.059185498,
+            "elapsed_seconds": 1.869373257,
+            "cpu_seconds": 1.8698596169999888,
+            "ms_per_scan": 1.5513471012448135,
+            "median_scan_ms": 1.664474,
+            "p95_scan_ms": 1.8694336,
+            "mean_matched": 0.33345213063739454,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 0.059242957,
+            "elapsed_seconds": 1.9489759180000001,
+            "cpu_seconds": 1.9495699090000045,
+            "ms_per_scan": 1.6174074008298756,
+            "median_scan_ms": 1.705098,
+            "p95_scan_ms": 1.9987013999999999,
+            "mean_matched": 0.33345213063739454,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          }
+        ],
+        "c": [
+          {
+            "scans": 1205,
+            "setup_seconds": 0.026550075,
+            "elapsed_seconds": 0.046094119999999995,
+            "cpu_seconds": 0.04641920800000321,
+            "ms_per_scan": 0.038252381742738595,
+            "median_scan_ms": 0.037417,
+            "p95_scan_ms": 0.053959,
+            "mean_matched": 0.33345213063739454,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 0.027213873,
+            "elapsed_seconds": 0.045104270999999994,
+            "cpu_seconds": 0.045371583999994414,
+            "ms_per_scan": 0.03743093029045643,
+            "median_scan_ms": 0.03775,
+            "p95_scan_ms": 0.046016999999999995,
+            "mean_matched": 0.33345213063739454,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 0.026970704,
+            "elapsed_seconds": 0.045251673,
+            "cpu_seconds": 0.04555329100000449,
+            "ms_per_scan": 0.03755325560165976,
+            "median_scan_ms": 0.037708,
+            "p95_scan_ms": 0.0488172,
+            "mean_matched": 0.33345213063739454,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 0.026232322,
+            "elapsed_seconds": 0.044662567,
+            "cpu_seconds": 0.04491466599999683,
+            "ms_per_scan": 0.03706437095435685,
+            "median_scan_ms": 0.037417,
+            "p95_scan_ms": 0.0474498,
+            "mean_matched": 0.33345213063739454,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          },
+          {
+            "scans": 1205,
+            "setup_seconds": 0.026589368,
+            "elapsed_seconds": 0.045313835,
+            "cpu_seconds": 0.04558150000001149,
+            "ms_per_scan": 0.03760484232365145,
+            "median_scan_ms": 0.037583,
+            "p95_scan_ms": 0.0494004,
+            "mean_matched": 0.33345213063739454,
+            "input_sha256": "c3f109857ff055f5dc3ef70eb7434012cb949c6f6df5651730228fd75e8a0c94"
+          }
+        ]
+      },
+      "run_order": [
+        [
+          "python",
+          "c"
+        ],
+        [
+          "c",
+          "python"
+        ],
+        [
+          "python",
+          "c"
+        ],
+        [
+          "c",
+          "python"
+        ],
+        [
+          "python",
+          "c"
+        ]
+      ],
+      "wall_speedup": 42.05246325367903,
+      "max_position_difference_m": 7.160723346098895e-15,
+      "max_yaw_difference_rad": 5.551115123125783e-16,
+      "max_matched_fraction_difference": 0.0,
+      "note": "C timing includes the ctypes call overhead"
+    }
+  }
+}

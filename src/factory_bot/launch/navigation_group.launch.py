@@ -15,7 +15,7 @@ def launch_setup(context, *args, **kwargs):
     path = resolve_map_yaml(get('map')); robots = get('robots')
     actions = [IncludeLaunchDescription(PythonLaunchDescriptionSource(
         os.path.join(share, 'launch', 'navigation.launch.py')), launch_arguments={
-            name: get(name) for name in ('robots', 'map', 'algorithm', 'controller', 'initial_poses', 'profiles')}.items())]
+            name: get(name) for name in ('robots', 'map', 'algorithm', 'controller', 'icp_backend', 'initial_poses', 'profiles')}.items())]
     if get('traffic').lower() in ('true', '1', 'yes'):
         actions.append(Node(package='factory_bot', executable='traffic_manager', name='traffic_manager',
             output='screen', parameters=[{'use_sim_time': True, 'robots': robots.split(','), 'map_yaml': path}]))
@@ -26,6 +26,6 @@ def generate_launch_description():
     share = get_package_share_directory('factory_bot')
     defaults = {'robots': 'robot1,robot2', 'map': os.path.join(share, 'maps', 'factory_map.yaml'),
                 'algorithm': 'astar', 'controller': 'pure_pursuit', 'traffic': 'true',
-                'initial_poses': '{}', 'profiles': '{}'}
+                'icp_backend': 'python', 'initial_poses': '{}', 'profiles': '{}'}
     return LaunchDescription([DeclareLaunchArgument(k, default_value=v) for k, v in defaults.items()]
                              + [OpaqueFunction(function=launch_setup)])

@@ -27,6 +27,7 @@ def generate_launch_description():
                               description="Saved map YAML shared by all navigation components"),
         DeclareLaunchArgument("controller", default_value="pure_pursuit"),
         DeclareLaunchArgument("algorithm", default_value="astar"),
+        DeclareLaunchArgument("icp_backend", default_value="python"),
         DeclareLaunchArgument("allocation", default_value="greedy"),
         DeclareLaunchArgument("traffic", default_value="true"),
         DeclareLaunchArgument("dashboard", default_value="true"),
@@ -44,7 +45,7 @@ def generate_launch_description():
                 "managed_maps": "true",
                 **{
                 name: LaunchConfiguration(name)
-                for name in ("robots", "map", "controller", "algorithm", "allocation", "traffic")}}),
+                for name in ("robots", "map", "controller", "algorithm", "icp_backend", "allocation", "traffic")}}),
             Node(package="rviz2", executable="rviz2", output="screen",
                  arguments=["-d", os.path.join(share, "rviz", "navigation.rviz")],
                  parameters=[{"use_sim_time": True}],

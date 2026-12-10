@@ -24,7 +24,8 @@ def launch_setup(context, *args, **kwargs):
     profiles = robot_options(get("profiles"), robots, "profiles")
     actions = [IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(share, "launch", "localization.launch.py")),
-        launch_arguments={"robots": ",".join(robots), "map": map_yaml, "initial_poses": get("initial_poses")}.items())]
+        launch_arguments={"robots": ",".join(robots), "map": map_yaml, "initial_poses": get("initial_poses"),
+                          "icp_backend": get("icp_backend")}.items())]
     for r in robots:
         actions.append(Node(package="factory_bot", executable="navigator", name="navigator", namespace=r,
                             output="screen",
@@ -43,6 +44,7 @@ def generate_launch_description():
         DeclareLaunchArgument("controller", default_value="pure_pursuit",
                               description="pure_pursuit, pid, double_dqn, ppo, pso, with _c (C) or _rust (Rust) suffixes"),
         DeclareLaunchArgument("algorithm", default_value="astar", description="astar, dijkstra or bfs"),
+        DeclareLaunchArgument("icp_backend", default_value="python", description="python or c"),
         DeclareLaunchArgument("initial_poses", default_value="{}"),
         DeclareLaunchArgument("profiles", default_value="{}"),
         OpaqueFunction(function=launch_setup),

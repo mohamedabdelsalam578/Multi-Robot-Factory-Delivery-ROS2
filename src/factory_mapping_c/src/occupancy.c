@@ -1,6 +1,7 @@
 #include "factory_mapping.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -96,4 +97,28 @@ void grid_read(const FactoryGrid *grid, int8_t *out)
     for (size_t i = 0; i < count; i++) {
         out[i] = grid->seen[i] ? (int8_t)nearbyintf(100.f / (1.f + expf(-grid->odds[i]))) : -1;
     }
+}
+
+int grid_save_pgm(const FactoryGrid *grid, const char *path)
+{
+    if (!grid || !path) return 0;
+    size_t count = (size_t)grid->width * (size_t)grid->height;
+    int8_t *values = malloc(count);
+    if (!values) return 0;
+    grid_read(grid, values);
+    uint8_t *pixels = (uint8_t *)values;
+    for (size_t i = 0; i < count; i++) {
+        int value = values[i];
+        pixels[i] = value >= 65 ? 0 : (value >= 0 && value <= 19 ? 254 : 205);
+    }
+    FILE *f = fopen(path, "wb");
+    if (!f) { free(values); return 0; }
+    int ok = fprintf(f, "P5\n%d %d\n255\n", grid->width, grid->height) > 0;
+    for (int row = grid->height - 1; ok && row >= 0; row--) {
+        ok = fwrite(pixels + (size_t)row * (size_t)grid->width, 1,
+                    (size_t)grid->width, f) == (size_t)grid->width;
+    }
+    if (fclose(f) != 0) ok = 0;
+    free(values);
+    return ok;
 }

@@ -25,7 +25,7 @@ def launch_setup(context, *args, **kwargs):
     nav = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(share, "launch", "navigation.launch.py")),
         launch_arguments={"robots": ",".join(robots), "map": map_yaml, "controller": get("controller"),
-                          "algorithm": get("algorithm")}.items())
+                          "algorithm": get("algorithm"), "icp_backend": get("icp_backend")}.items())
     manager = Node(package="factory_bot", executable="fleet_manager", name="fleet_manager", output="screen",
                    parameters=[{"use_sim_time": True, "robots": robots, "map_yaml": map_yaml, "start_paused": managed, "allocation": get("allocation"),
                                 "algorithm": get("algorithm")}])
@@ -33,6 +33,7 @@ def launch_setup(context, *args, **kwargs):
         return [manager, Node(package="factory_bot", executable="map_coordinator", name="map_coordinator",
             output="screen", parameters=[{"use_sim_time": True, "robots": robots, "map_yaml": map_yaml,
                 "algorithm": get("algorithm"), "controller": get("controller"),
+                "icp_backend": get("icp_backend"),
                 "traffic": get("traffic").lower() in ("true", "1", "yes")}])]
     actions = [nav, manager]
     if get("traffic").lower() in ("true", "1", "yes"):
@@ -49,6 +50,7 @@ def generate_launch_description():
                               description="Saved map YAML shared by allocation, traffic and navigation"),
         DeclareLaunchArgument("controller", default_value="pure_pursuit", description="pid or pure_pursuit"),
         DeclareLaunchArgument("algorithm", default_value="astar", description="astar, dijkstra or bfs"),
+        DeclareLaunchArgument("icp_backend", default_value="python", description="python or c"),
         DeclareLaunchArgument("allocation", default_value="greedy", description="greedy or optimal"),
         DeclareLaunchArgument("traffic", default_value="true", description="traffic rules on/off"),
         DeclareLaunchArgument("managed_maps", default_value="false",

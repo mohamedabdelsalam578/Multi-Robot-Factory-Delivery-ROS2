@@ -102,7 +102,7 @@ class MapCoordinator(Node):
         super().__init__('map_coordinator')
         self.share = Path(get_package_share_directory('factory_bot'))
         defaults = {'robots': ['robot1', 'robot2'], 'map_yaml': str(self.share/'maps/factory_map.yaml'),
-            'algorithm': 'astar', 'controller': 'pure_pursuit', 'traffic': True,
+            'algorithm': 'astar', 'controller': 'pure_pursuit', 'icp_backend': 'python', 'traffic': True,
             'ready_timeout': 60.0,
             'state_dir': str(Path.home()/'factory_ws/work/map_control')}
         for key, value in defaults.items(): self.declare_parameter(key, value)
@@ -264,7 +264,8 @@ class MapCoordinator(Node):
         self.old_instances = {t: v.get('instance_id') for t, (v, _) in self.data.items() if 'instance_id' in v}
         self.server_ok = None; self.server_query = None
         self.group.start(navigation_command(path, self.robots, self.get('algorithm'), self.get('controller'),
-            self.get('traffic'), snapshot.get('poses'), snapshot.get('profiles')))
+            self.get('traffic'), snapshot.get('poses'), snapshot.get('profiles'),
+            icp_backend=self.get('icp_backend')))
 
     def server_ready(self, path):
         now = time.monotonic()
