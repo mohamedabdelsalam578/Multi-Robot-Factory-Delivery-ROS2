@@ -310,7 +310,8 @@ class Navigator(Node):
                         else make_follower(controller, self.ctrl_settings))
             if mapless:
                 goal["algorithm"] = "none"        # planner-free: the policy gets no route at all
-            elif goal["algorithm"] not in ("astar", "dijkstra", "bfs"):
+            elif goal["algorithm"] not in ("astar", "dijkstra", "bfs",
+                                           "qlearning", "qlearning_c", "qlearning_rust"):
                 raise ValueError("unknown global routing algorithm")
         except (ValueError, OSError, KeyError) as e:
             self.get_logger().error(f"{self.robot}: bad goal {text!r}: {e}")
@@ -356,16 +357,18 @@ class Navigator(Node):
         self.motion_progress.reset()
         self.detour_active = False
         goal.update(path=path, all_paths=[path], start_time=self.now(), blocked_count=0, blocked_since=None,
-                    min_front=math.inf, truth_track=[], next_check=self.now(), retry_at=0.0, traffic_wait_s=0.0)
+                    min_front=math.inf, truth_track=[], next_check=self.now(), retry_at=0.0, traffic_wait_s=0.0,
+                    planner_used=result.algorithm, plan_note=result.reason or "")
         self.goal, self.state = goal, "DRIVING"
         if wait_for_way:
             goal.update(wait_for_way=True, blocked_since=self.now(), blocked_count=1,
                         retry_at=self.now() + self.get("retry_period"))
             self.state = "BLOCKED"
         self.publish_plan(path)
-        self.get_logger().info(f"{self.robot}: going to {goal['name']} with {goal['algorithm']} + "
+        note = f" ({result.reason})" if result.reason else ""
+        self.get_logger().info(f"{self.robot}: going to {goal['name']} with {result.algorithm} + "
                                f"{goal['controller']}: {result.length_m:.2f} m route, "
-                               f"{result.expanded} cells expanded in {result.time_ms:.0f} ms")
+                               f"{result.expanded} cells expanded in {result.time_ms:.0f} ms{note}")
 
     def start_mapless(self, goal, pose, follower):
         """Planner-free goal (course Labs 7-9): no route, the policy steers from the fused lidar and
@@ -840,7 +843,7 @@ class Navigator(Node):
             keep = ("seq", "name", "algorithm", "controller", "plan_ms", "expanded", "path_m", "travel_s",
                     "driven_m", "goal_error_m", "heading_error_deg", "cross_track_mean_m",
                     "cross_track_max_m", "min_front_m", "blocked_count", "replans", "replan_ms", "traffic_wait_s",
-                    "reason", "handovers", "learned_fraction")
+                    "reason", "planner_used", "plan_note", "handovers", "learned_fraction")
             out["goal"] = {k: self.goal.get(k) for k in keep if k in self.goal}
         self.status_pub.publish(String(data=json.dumps(out)))
 

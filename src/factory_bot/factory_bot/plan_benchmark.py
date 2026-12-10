@@ -1,4 +1,4 @@
-"""plan_benchmark: runs BFS, Dijkstra and A* between EVERY pair of stations on the factory
+"""plan_benchmark: runs BFS, Dijkstra, A* and Q-learning between EVERY pair of stations on the factory
 map, checks every route, and saves the numbers and one picture for the report.
   ros2 run factory_bot plan_benchmark
   ros2 run factory_bot plan_benchmark --example STORES ASSEMBLY_B --repeat 5
@@ -17,18 +17,19 @@ from factory_bot.planners import path_is_valid, plan
 from factory_bot.planning_grid import PlanningGrid
 from factory_bot.show_grid import grid_image, share_dir
 
-ALGORITHMS = ("bfs", "dijkstra", "astar")
+ALGORITHMS = ("bfs", "dijkstra", "astar", "qlearning", "qlearning_c", "qlearning_rust")
 
 
 def run_all(grid, stations, repeat):
     """Every unordered station pair x every algorithm. Time = best of `repeat` runs."""
     rows = []
     for a, b in itertools.combinations(stations, 2):
-        allow = "QC_LAB" in (a, b)                 # only jobs to/from the QC lab may enter it
+        allow = grid.restricted_access(stations[a], stations[b])
         for alg in ALGORITHMS:
             runs = [plan(grid, stations[a], stations[b], alg, allow_restricted=allow) for _ in range(repeat)]
             r = runs[0]
-            rows.append({"from": a, "to": b, "algorithm": alg, "success": r.success,
+            rows.append({"from": a, "to": b, "algorithm": alg, "used": r.algorithm,
+                         "reason": r.reason or "", "success": r.success,
                          "valid": path_is_valid(grid, r.path, allow), "length_m": round(r.length_m, 3),
                          "cost": round(r.cost, 2), "expanded": r.expanded,
                          "time_ms": round(min(x.time_ms for x in runs), 2)})
@@ -47,16 +48,16 @@ def summary(rows):
 
 
 def draw_example(grid, stations, a, b, path_out):
-    """Three panels side by side: the cells each algorithm expanded (tinted) and its route."""
+    """One panel per algorithm: expanded cells (tinted) and its route."""
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     import pygame
     pygame.init()
     font = pygame.font.SysFont(None, 22)
     scale = 400 / max(grid.width, grid.height)               # each panel about 400 px wide
     pw, ph = int(grid.width * scale), int(grid.height * scale)
-    sheet = pygame.Surface((3 * pw + 20, ph + 95))
+    sheet = pygame.Surface((len(ALGORITHMS) * (pw + 10) - 10, ph + 95))
     sheet.fill((255, 255, 255))
-    allow = "QC_LAB" in (a, b)
+    allow = grid.restricted_access(stations[a], stations[b])
     for i, alg in enumerate(ALGORITHMS):
         r = plan(grid, stations[a], stations[b], alg, allow_restricted=allow)
         img = grid_image(grid).astype(float)
@@ -80,7 +81,7 @@ def draw_example(grid, stations, a, b, path_out):
 
 def main():
     share = share_dir()
-    ap = argparse.ArgumentParser(description="Compare BFS, Dijkstra and A* on the factory map")
+    ap = argparse.ArgumentParser(description="Compare BFS, Dijkstra, A* and Q-learning on the factory map")
     ap.add_argument("--map", default=os.path.join(share, "maps", "factory_map.yaml"))
     ap.add_argument("--example", nargs=2, default=["STORES", "ASSEMBLY_B"], metavar=("FROM", "TO"))
     ap.add_argument("--repeat", type=int, default=3, help="runs per route; the fastest time is kept")
@@ -91,7 +92,7 @@ def main():
                                    os.path.join(share, "config", "zones.yaml"))
     with open(os.path.join(share, "config", "stations.yaml")) as f:
         stations = {n: (s["x"], s["y"]) for n, s in yaml.safe_load(f)["stations"].items()}
-    print(f"{len(stations)} stations -> {len(stations) * (len(stations) - 1) // 2} routes x 3 algorithms ...")
+    print(f"{len(stations)} stations -> {len(stations) * (len(stations) - 1) // 2} routes x {len(ALGORITHMS)} algorithms ...")
 
     rows = run_all(grid, stations, a.repeat)
     os.makedirs(a.out, exist_ok=True)
@@ -101,7 +102,7 @@ def main():
         writer.writeheader()
         writer.writerows(rows)
     summary(rows)
-    failed = [r for r in rows if not r["success"] or not r["valid"]]
+    failed = [r for r in rows if not r["success"] or not r["valid"] or r["used"] != r["algorithm"]]
     print(f"\n{'all routes found and valid' if not failed else f'{len(failed)} PROBLEM ROUTES - see the CSV'}")
     png = os.path.join(a.out, "planner_example.png")
     draw_example(grid, stations, *a.example, png)

@@ -81,4 +81,13 @@ int nav_train_double_dqn(const NavArenas *arenas, long steps, uint64_t seed, flo
 int nav_train_ppo(const NavArenas *arenas, long steps, uint64_t seed, float *actor_weights, float *log_std,
                   float *critic_weights);
 
+/* Tabular Q-learning: `updates` sampled transitions, random exploring starts, 8 actions.
+ * Positive dimensions and costs, passable goal, buffers of height*width entries;
+ * restricted is height*width flags (all zeros = no leave-only rule);
+ * q_out holds height*width*8 floats. Returns 0 ok, -1 on allocation failure.
+ * Constants match qlearn.py and qlearning.rs. */
+int nav_train_qlearning(const uint8_t *passable, const float *costs, const uint8_t *restricted,
+                        int height, int width, int goal_r, int goal_c, long updates, uint64_t seed,
+                        float *q_out);
+
 #endif

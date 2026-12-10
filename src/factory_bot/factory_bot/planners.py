@@ -127,6 +127,22 @@ def plan(grid, start_xy, goal_xy, algorithm="astar", allow_restricted=False, sna
     """Plan from a start to a goal given in METRES (map frame) on a PlanningGrid.
     A start or goal inside the inflation band is moved to the nearest passable cell
     (up to snap_cells away); further than that, the request fails with a reason."""
+    if algorithm in ("qlearning", "qlearning_c", "qlearning_rust"):
+        from factory_bot import qlearn
+        backend = qlearn.ALG_TO_BACKEND[algorithm]
+        tables, why = qlearn.load_tables(backend)
+        qres = qlearn.route(tables, grid, start_xy, goal_xy, allow_restricted=allow_restricted)
+        if qres is not None and path_is_valid(grid, qres.path, allow_restricted):
+            qres.algorithm = algorithm
+            return qres
+        fallback = plan(grid, start_xy, goal_xy, algorithm="astar",
+                        allow_restricted=allow_restricted, snap_cells=snap_cells)
+        if tables is not None:
+            why = ("goal is not a station with a table" if qlearn.goal_name(tables, goal_xy) is None
+                   else "learned route unavailable or blocked on live grid")
+        fallback.reason = f"{algorithm} fell back to astar ({why})" + (f"; {fallback.reason}" if fallback.reason else "")
+        return fallback
+
     result = PlanResult(algorithm, False)
     ok = (~(grid.cost == math.inf) & (allow_restricted | ~grid.restricted)).tolist()   # plain lists:
     cost = grid.cost.tolist()                                                           # faster to index
@@ -146,7 +162,7 @@ def plan(grid, start_xy, goal_xy, algorithm="astar", allow_restricted=False, sna
     elif algorithm in ("dijkstra", "astar"):
         path, closed = best_first(ok, cost, start, goal, use_heuristic=(algorithm == "astar"))
     else:
-        raise ValueError(f"unknown algorithm {algorithm!r}: use bfs, dijkstra or astar")
+        raise ValueError(f"unknown algorithm {algorithm!r}: use bfs, dijkstra, astar or qlearning")
     result.time_ms = 1000 * (time.perf_counter() - t0)
     result.expanded, result.closed = len(closed), closed
     if path is None:

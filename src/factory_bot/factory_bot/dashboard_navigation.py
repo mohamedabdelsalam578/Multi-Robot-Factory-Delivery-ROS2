@@ -4,7 +4,9 @@ from concurrent.futures import Future
 
 from factory_bot.dashboard_state import ROBOT_NAMES
 
-PLANNERS = (('A*', 'astar'), ('Dijkstra', 'dijkstra'), ('BFS', 'bfs'))
+PLANNERS = (('A*', 'astar'), ('Dijkstra', 'dijkstra'), ('BFS', 'bfs'),
+            ('Q-learning', 'qlearning'), ('Q-learning (C)', 'qlearning_c'),
+            ('Q-learning (Rust)', 'qlearning_rust'))
 CONTROLLERS = (('Pure pursuit', 'pure_pursuit'), ('PID', 'pid'),
                ('Reinforcement learning · Double DQN', 'double_dqn'),
                ('Reinforcement learning · Double DQN (C)', 'double_dqn_c'),
@@ -38,7 +40,7 @@ SETTINGS_TOPIC = '/dashboard/navigation_settings'
 
 def navigation_request(algorithm, controller):
     if algorithm not in dict((value, label) for label, value in PLANNERS):
-        raise ValueError('Choose A*, Dijkstra or BFS.')
+        raise ValueError('Choose A*, Dijkstra, BFS or Q-learning.')
     if controller not in dict((value, label) for label, value in CONTROLLERS):
         raise ValueError('Choose a navigation mode.')
     return {'algorithm': algorithm, 'controller': controller}

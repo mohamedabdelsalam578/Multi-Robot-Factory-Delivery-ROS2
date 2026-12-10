@@ -275,8 +275,9 @@ def navigator():
     return Harness()
 
 
-def fake_plan(success):
-    return NS(success=success,time_ms=1.,length_m=4.,path=[(80,80),(80,160)],expanded=2,reason='blocked')
+def fake_plan(success, algorithm='astar'):
+    return NS(success=success, time_ms=1., length_m=4., path=[(80, 80), (80, 160)], expanded=2,
+              reason=('blocked' if not success else ''), algorithm=algorithm)
 
 
 @pytest.mark.parametrize('success',[True,False])
@@ -328,7 +329,7 @@ def test_real_completion_replans_from_retreat_position_with_original_options(mon
     import factory_bot.navigator as module
     calls=[]
     def planner(g,start,goal,algorithm,**kw):
-        calls.append((start,goal,algorithm));return fake_plan(True)
+        calls.append((start,goal,algorithm));return fake_plan(True, algorithm)
     monkeypatch.setattr(module,'plan',planner)
     nav=begin_navigation_backup();nav.authorize();nav.run_backup(P,nav.time)
     nav.position=nav.odom_pose=(3.7,4.,0.);nav.time=21.;nav.sensors_now();nav.authorize()
@@ -344,7 +345,7 @@ def test_emergency_goal_cancels_reverse_before_planning_and_preserves_options(mo
     nav=begin_navigation_backup();nav.authorize();nav.run_backup(P,nav.time)
     def planner(*a,**kw):
         assert nav.last_command==(0.,0.)
-        return fake_plan(True)
+        return fake_plan(True, a[3])
     monkeypatch.setattr(module,'plan',planner)
     nav.start_goal('{"goal":"8 4", "priority":"emergency", "algorithm":"bfs", "controller":"pid"}')
     assert not nav.backup.active and not nav.backup.used

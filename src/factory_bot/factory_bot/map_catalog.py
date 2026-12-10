@@ -96,7 +96,8 @@ def robot_options(raw, robots, kind):
                 raise ValueError('Initial poses require finite x, y, yaw')
             value[:] = [float(v) for v in value]
         elif (not isinstance(value, dict) or set(value) != {'algorithm', 'controller'} or
-              value['algorithm'] not in ('astar', 'dijkstra', 'bfs') or
+              value['algorithm'] not in ('astar', 'dijkstra', 'bfs',
+                                         'qlearning', 'qlearning_c', 'qlearning_rust') or
               value['controller'] not in ('pid', 'pure_pursuit') + POLICY_MODES):
             raise ValueError('Invalid robot navigation defaults')
     return values

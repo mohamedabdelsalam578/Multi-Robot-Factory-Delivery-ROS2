@@ -6,6 +6,7 @@
 mod environment;
 mod network;
 mod pso;
+mod qlearning;
 mod train;
 
 use std::os::raw::{c_int, c_long};
@@ -157,4 +158,27 @@ pub unsafe extern "C" fn nav_train_ppo(arenas: *const NavArenas, steps: c_long, 
     slice::from_raw_parts_mut(log_std, 2).copy_from_slice(&std);
     slice::from_raw_parts_mut(critic_weights, critic.len()).copy_from_slice(&critic);
     0
+}
+
+/// # Safety
+/// `passable`, `costs` and `restricted` hold height*width entries; `q_out` holds height*width*8 floats.
+#[no_mangle]
+pub unsafe extern "C" fn nav_train_qlearning(
+    passable: *const u8,
+    costs: *const f32,
+    restricted: *const u8,
+    height: c_int,
+    width: c_int,
+    goal_r: c_int,
+    goal_c: c_int,
+    updates: c_long,
+    seed: u64,
+    q_out: *mut f32,
+) -> c_int {
+    let n = (height * width) as usize;
+    let pas = slice::from_raw_parts(passable, n);
+    let cost = slice::from_raw_parts(costs, n);
+    let rest = slice::from_raw_parts(restricted, n);
+    let q = slice::from_raw_parts_mut(q_out, n * 8);
+    qlearning::train(pas, cost, rest, height, width, goal_r, goal_c, updates as i64, seed, q)
 }

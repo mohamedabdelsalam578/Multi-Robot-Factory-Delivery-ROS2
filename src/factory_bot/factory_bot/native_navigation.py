@@ -71,6 +71,9 @@ def library(backend='c'):
         'nav_pso': (None, [ct.POINTER(Random), FLOATS, DOUBLES]),
         'nav_train_double_dqn': (ct.c_int, [arena_p, ct.c_long, ct.c_uint64, FLOATS]),
         'nav_train_ppo': (ct.c_int, [arena_p, ct.c_long, ct.c_uint64, FLOATS, FLOATS, FLOATS]),
+        'nav_train_qlearning': (ct.c_int, [ct.POINTER(ct.c_uint8), FLOATS, ct.POINTER(ct.c_uint8),
+                                           ct.c_int, ct.c_int, ct.c_int, ct.c_int,
+                                           ct.c_long, ct.c_uint64, FLOATS]),
     }
     for name, (result, args) in signatures.items():
         fn = getattr(lib, name)
@@ -238,3 +241,29 @@ def train(algorithm, steps, seed, backend='c'):
     if status != 0:
         raise MemoryError('The native navigation learner ran out of memory')
     return network, time.perf_counter() - start
+
+
+def train_qlearning(backend, passable, costs, height, width, goal_r, goal_c, updates, seed,
+                    restricted=None):
+    """Sample `updates` transitions in C or Rust; return height*width*8 float32 values."""
+    pas = np.ascontiguousarray(passable, dtype=np.uint8).ravel()
+    cost = np.ascontiguousarray(costs, dtype=np.float32).ravel()
+    rest = np.ascontiguousarray(
+        restricted if restricted is not None else np.zeros(height * width, dtype=np.uint8),
+        dtype=np.uint8).ravel()
+    if (height < 1 or width < 1 or pas.size != height * width or cost.size != pas.size or
+            rest.size != pas.size or
+            not (0 <= goal_r < height and 0 <= goal_c < width) or
+            not pas[goal_r * width + goal_c] or updates < 1 or
+            not np.all(np.isfinite(cost[pas != 0]) & (cost[pas != 0] > 0))):
+        raise ValueError('Invalid coarse grid, goal or Q-learning budget')
+    lib = library(backend)
+    q = np.zeros(int(height) * int(width) * 8, dtype=np.float32)
+    status = lib.nav_train_qlearning(pas.ctypes.data_as(ct.POINTER(ct.c_uint8)),
+                                     cost.ctypes.data_as(FLOATS),
+                                     rest.ctypes.data_as(ct.POINTER(ct.c_uint8)),
+                                     int(height), int(width), int(goal_r), int(goal_c), int(updates),
+                                     ct.c_uint64(seed), q.ctypes.data_as(FLOATS))
+    if status != 0:
+        raise MemoryError('The native Q-learning trainer ran out of memory')
+    return q
