@@ -1,7 +1,7 @@
 # Starts the factory in Gazebo, spawns each robot with its controllers,
 # bridges sensors, ground truth and the set_pose service, and starts the obstacle mover.
 
-#   ros2 launch factory_bot fleet_sim.launch.py                  # both robots, movers on, window on
+#   ros2 launch factory_bot fleet_sim.launch.py                  # all robots, movers on, window on
 #   ros2 launch factory_bot fleet_sim.launch.py gui:=false       # no Gazebo window (much faster)
 #   ros2 launch factory_bot fleet_sim.launch.py movers:=false    # forklift and worker parked
 import os
@@ -16,8 +16,8 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
-# Where each robot appears in Gazebo: x, y, yaw (HOME_1 and HOME_2 discs)
-SPAWN = {"robot1": (1.0, 1.0, 0.0), "robot2": (2.6, 1.0, 0.0)}
+# Where each robot appears in Gazebo: x, y, yaw (home positions)
+SPAWN = {"robot1": (1.0, 1.0, 0.0), "robot2": (2.6, 1.0, 0.0), "robot3": (4.2, 1.0, 0.0)}
 
 
 def robot_nodes(name, share, camera_settings):
@@ -76,10 +76,10 @@ def launch_setup(context, *args, **kwargs):
                   arguments=bridge_args, parameters=[{"use_sim_time": True}])
 
     mover = Node(package="factory_bot", executable="obstacle_mover", output="screen",
-                 parameters=[{"use_sim_time": True, "enabled": movers_on}])
+                 parameters=[{"use_sim_time": True, "enabled": movers_on, "robots": robots}])
 
     cargo = Node(package="factory_bot", executable="cargo_manager", output="screen",
-                 parameters=[{"use_sim_time": True}])
+                 parameters=[{"use_sim_time": True, "robots": robots}])
 
     resources = os.path.join(share, "models")
     existing = os.environ.get("GZ_SIM_RESOURCE_PATH", "")
@@ -97,13 +97,13 @@ def launch_setup(context, *args, **kwargs):
 
 def generate_launch_description():
     return LaunchDescription([
-        DeclareLaunchArgument("robots", default_value="robot1,robot2",
+        DeclareLaunchArgument("robots", default_value="robot1,robot2,robot3",
                               description="comma-separated robot names"),
         DeclareLaunchArgument("movers", default_value="true",
                               description="move the forklift and worker (false for mapping)"),
         DeclareLaunchArgument("gui", default_value="true",                  # NEW (8)
                               description="show the Gazebo window (false = faster)"),
-        DeclareLaunchArgument("cameras", default_value="true", description="enable both first-person RGB cameras"),
+        DeclareLaunchArgument("cameras", default_value="true", description="enable per-robot first-person RGB cameras"),
         DeclareLaunchArgument("camera_width", default_value="512"),
         DeclareLaunchArgument("camera_height", default_value="288"),
         DeclareLaunchArgument("camera_rate", default_value="8.0"),

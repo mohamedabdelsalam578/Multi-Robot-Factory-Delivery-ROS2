@@ -8,6 +8,11 @@ stations:
     x: 1.6
     y: 0.0
     yaw: 0.0
+  HOME_3:
+    x: 3.2
+    y: 0.0
+    yaw: 0.0
+    cargo: false  # Parking only; no transfer tray is installed here.
   STORES:
     x: 0.3
     y: 9.8

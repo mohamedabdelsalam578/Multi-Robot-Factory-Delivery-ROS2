@@ -6,7 +6,7 @@ import queue
 import threading
 import time
 
-from factory_bot.dashboard_state import ROBOT_NAMES, delivery_request
+from factory_bot.dashboard_state import delivery_request
 from factory_bot.dashboard_navigation import NavigationSettingsClient, TARGETS, SETTINGS_TOPIC
 
 
@@ -28,7 +28,7 @@ class RosBridge(threading.Thread):
         self.stop_event.set()
 
     def set_camera(self, robot):
-        if robot is not None and robot not in ROBOT_NAMES:
+        if robot is not None and robot not in self.state.robots:
             raise ValueError('Unknown camera robot')
         with self.state.lock:
             self.state.active_camera = robot
@@ -82,7 +82,7 @@ class RosBridge(threading.Thread):
             node.create_subscription(OccupancyGrid, '/mapping/preview', live_map, path_qos)
             node.create_subscription(RosPath, '/mapping/preview_path', lambda m:self.state.update(
                 '/mapping/trajectory',[(p.pose.position.x,p.pose.position.y) for p in m.poses]),path_qos)
-            for robot in ROBOT_NAMES:
+            for robot in self.state.robots:
                 t = f'/{robot}/nav_status'
                 node.create_subscription(String, t, lambda m, t=t: json_message(t, m), 10)
                 t = f'/{robot}/plan'
@@ -184,7 +184,7 @@ class RosBridge(threading.Thread):
                         if kind == 'delivery':
                             payload = delivery_request(payload['pickup'], payload['dropoff'], payload['priority'], self.stations)
                         elif kind == 'emergency':
-                            if payload.get('station') not in self.stations: raise ValueError('Choose a valid emergency station.')
+                            if payload.get('station') not in self.stations or not self.stations[payload['station']].get('cargo',True): raise ValueError('Choose a valid emergency station.')
                         elif kind == 'demo':
                             from factory_bot.send_job import DEMO
                             for pickup, dropoff, priority in DEMO:
@@ -204,7 +204,7 @@ class RosBridge(threading.Thread):
                 if now-last_sample >= 1.:
                     last_sample = now
                     with self.state.lock:
-                        for r in ROBOT_NAMES:
+                        for r in self.state.robots:
                             odom = self.state.values.get(f'/{r}/odom')
                             stamp = self.state.seen.get(f'/{r}/odom', -math.inf)
                             self.state.speed_history[r].append((now, odom['v'] if odom and now-stamp < 3 else None))

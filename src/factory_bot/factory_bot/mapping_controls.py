@@ -33,14 +33,16 @@ class MappingControls:
 
     def check_start(self):
         o=self.owner
-        if set(o.robots)!={'robot1','robot2'}:raise ValueError('The guided survey requires the two-robot factory demo')
+        if 'robot1' not in o.robots:raise ValueError('The guided survey requires robot1 in the fleet')
         if o.machine.phase!='READY' or o.preparing:raise ValueError('Wait for verified navigation before mapping')
         o.check_idle()
+        stations=yaml.safe_load((o.share/'config/stations.yaml').read_text())['stations']
         for r in o.robots:
             pose=o.value('/'+r+'/nav_status').get('pose')
-            home=(0.,0.) if r=='robot1' else (1.6,0.)
+            home_name='HOME_'+r.replace('robot','')
+            home=(stations[home_name]['x'],stations[home_name]['y'])
             if not pose or math.dist(pose[:2],home)>.30:
-                raise ValueError('Wait for automatic return to HOME_1 / HOME_2 before starting a survey')
+                raise ValueError('Wait for automatic return to home stations before starting a survey')
         state=o.value('/fleet/obstacles_state')
         if not state or state.get('errors'):raise ValueError('Waiting for healthy obstacle-controller status')
         if state.get('pallet',{}).get('pending'):raise ValueError('Wait for the pallet placement acknowledgement before mapping')

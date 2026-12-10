@@ -6,6 +6,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 import yaml
+import pytest
 
 from factory_bot.cargo_scene import CargoScene, job_key, stock_name, offset_pose
 
@@ -21,12 +22,13 @@ def job(state='ASSIGNED', **kwargs):
                 created=1., state=state, **kwargs)
 
 
-def test_same_prop_transfers_from_source_to_rotated_deck_to_destination():
-    c = config(); scene = CargoScene(c); j = job()
+@pytest.mark.parametrize('robot', ['robot1', 'robot2', 'robot3'])
+def test_same_prop_transfers_from_source_to_rotated_deck_to_destination(robot):
+    c = config(); scene = CargoScene(c); j = job(); j['robot'] = robot
     scene.update_jobs([j]); name = scene.bindings[job_key(j)]['model']
     assert scene.desired[name] == offset_pose(c['stations']['TOOL_CRIB']['pickup_pose'], -.065, 0.)
     assert scene.desired[stock_name('TOOL_CRIB',0)] == tuple(c['parked'])
-    j['state'] = 'PICKED'; scene.update_jobs([j]); scene.update_robot_pose('robot1',(3,4,math.pi/2))
+    j['state'] = 'PICKED'; scene.update_jobs([j]); scene.update_robot_pose(robot,(3,4,math.pi/2))
     x,y,z,yaw = scene.desired[name]
     assert abs(x-3.05)<1e-8 and abs(y-3.965)<1e-8 and z==.179
     assert scene.desired[stock_name('TOOL_CRIB',0)] != tuple(c['parked'])
@@ -67,9 +69,11 @@ def test_failures_requeues_and_duplicates_do_not_leave_or_grow_payloads():
     assert not scene.bindings
 
 
-def test_every_station_has_cargo_and_two_deck_slots_clear_lidar_and_shell():
+def test_every_transfer_station_has_cargo_and_two_deck_slots_clear_lidar_and_shell():
     cfg=config(); stations=yaml.safe_load((PKG/'config/stations.yaml').read_text())['stations']
-    assert set(cfg['stations'])==set(stations)
+    # HOME_3 is a planning home only; cargo trays stay on the original station set.
+    assert set(cfg['stations']) == {s for s, spec in stations.items() if spec.get('cargo', True)}
+    assert stations['HOME_3']['cargo'] is False
     manifest=json.loads((PKG/'models/station_cargo/manifest.json').read_text())
     for kind in cfg['types']:
         b=manifest['bounds_m'][kind]
@@ -84,6 +88,13 @@ def test_every_station_has_cargo_and_two_deck_slots_clear_lidar_and_shell():
 def test_cargo_adds_no_collision_and_all_predeclared_models_are_unique():
     root=ET.parse(PKG/'worlds/factory.sdf').getroot(); models=root.findall('world/model')
     cargo=[m for m in models if m.get('name','').startswith('cargo_')]
-    assert len(cargo)==45 and len({m.get('name') for m in cargo})==45
+    assert len(cargo)==57 and len({m.get('name') for m in cargo})==57
+    assert sum(1 for m in cargo if 'robot3' in m.get('name',''))==12
     assert not any(m.findall('.//collision') for m in cargo)
     assert not any(m.get('name','').startswith('press_guard') for m in root.findall('.//collision'))
+
+
+def test_every_movable_cargo_prop_exists_in_the_world():
+    scene = CargoScene(config())
+    names = {m.get('name') for m in ET.parse(PKG/'worlds/factory.sdf').findall('world/model')}
+    assert set(scene.desired) <= names

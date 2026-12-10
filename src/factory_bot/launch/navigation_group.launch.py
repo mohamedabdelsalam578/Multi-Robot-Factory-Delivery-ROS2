@@ -24,7 +24,7 @@ def launch_setup(context, *args, **kwargs):
 
 def generate_launch_description():
     share = get_package_share_directory('factory_bot')
-    defaults = {'robots': 'robot1,robot2', 'map': os.path.join(share, 'maps', 'factory_map.yaml'),
+    defaults = {'robots': 'robot1,robot2,robot3', 'map': os.path.join(share, 'maps', 'factory_map.yaml'),
                 'algorithm': 'astar', 'controller': 'pure_pursuit', 'traffic': 'true',
                 'icp_backend': 'python', 'initial_poses': '{}', 'profiles': '{}'}
     return LaunchDescription([DeclareLaunchArgument(k, default_value=v) for k, v in defaults.items()]

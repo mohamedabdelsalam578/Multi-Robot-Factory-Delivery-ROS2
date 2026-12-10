@@ -18,7 +18,7 @@ class GenerationDialog(QDialog):
         self.setWindowTitle('son3a feh masr | Mapping studio'); self.resize(1080,760)
         layout=QVBoxLayout(self)
         title=QLabel('MAPPING STUDIO / MEASURE THE FACTORY'); title.setObjectName('sectionTitle'); layout.addWidget(title)
-        hint=QLabel('Start with both robots idle at HOME. Robot 1 surveys using the current navigation map. '
+        hint=QLabel('Start with all robots idle at HOME. Robot 1 surveys using the current navigation map. '
             'Robot 2 waits; workers, forklift and pallet are parked. Saved outputs require explicit activation. '
             'This is a guided survey, not autonomous exploration of an unknown factory.')
         hint.setWordWrap(True); layout.addWidget(hint)

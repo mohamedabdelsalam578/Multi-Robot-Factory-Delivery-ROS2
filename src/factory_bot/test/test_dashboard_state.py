@@ -62,3 +62,11 @@ def test_sim_reset_and_real_time_factor():
 def test_route_remaining_includes_distance_from_the_robot_to_route():
     assert route_remaining([(0,0),(1,0),(2,0)],(.8,0,0))==pytest.approx(1.2)
     assert route_remaining([],None) is None
+
+
+def test_parking_only_home_is_not_a_delivery_endpoint():
+    stations={'STORES':{},'HOME_3':{'cargo':False}}
+    with pytest.raises(ValueError,match='Parking-only'):
+        delivery_request('STORES','HOME_3','routine',stations)
+    with pytest.raises(ValueError,match='Parking-only'):
+        delivery_request('HOME_3','STORES','urgent',stations)

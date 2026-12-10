@@ -1,4 +1,4 @@
-# Step 9: both robots keep themselves located on the SAME saved map with ICP (Lab 4).
+# Step 9: all robots keep themselves located on the SAME saved map with ICP (Lab 4).
 #   one map_server     -> /map (factory_map from Step 8), for RViz and later steps
 #   one icp_localizer per robot, in that robot's namespace -> TF map -> robotN/odom
 # Run AFTER the simulation is up; SLAM must NOT be running (two map->odom publishers fight).
@@ -17,7 +17,7 @@ from factory_bot.map_source import resolve_map_yaml
 from factory_bot.map_catalog import robot_options
 
 # Where each robot is spawned in GAZEBO (must match SPAWN in fleet_sim.launch.py)
-SPAWN = {"robot1": (1.0, 1.0, 0.0), "robot2": (2.6, 1.0, 0.0)}
+SPAWN = {"robot1": (1.0, 1.0, 0.0), "robot2": (2.6, 1.0, 0.0), "robot3": (4.2, 1.0, 0.0)}
 # The map's (0,0) is where robot1 stood when the map was made (Gazebo 1.0, 1.0, facing +x)
 MAP_ORIGIN_IN_GAZEBO = (1.0, 1.0)
 
@@ -50,7 +50,7 @@ def launch_setup(context, *args, **kwargs):
 def generate_launch_description():
     default_map = os.path.join(get_package_share_directory("factory_bot"), "maps", "factory_map.yaml")
     return LaunchDescription([
-        DeclareLaunchArgument("robots", default_value="robot1,robot2"),
+        DeclareLaunchArgument("robots", default_value="robot1,robot2,robot3"),
         DeclareLaunchArgument("map", default_value=default_map),
         DeclareLaunchArgument("initial_poses", default_value="{}"),
         DeclareLaunchArgument("icp_backend", default_value="python", description="python or c"),

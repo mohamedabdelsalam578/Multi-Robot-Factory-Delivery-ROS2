@@ -1030,5 +1030,173 @@
         </visual>
       </link>
     </model>
+    <model name="cargo_payload_robot3_0_battery_pack">
+      <static>true</static>
+      <pose>22.0 22.0 -1.0 0 0 0.0</pose>
+      <link name="prop">
+        <visual name="cargo">
+          <cast_shadows>true</cast_shadows>
+          <geometry>
+            <mesh>
+              <uri>model://station_cargo/meshes/battery_pack.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="cargo_payload_robot3_0_parts_crate">
+      <static>true</static>
+      <pose>22.0 22.0 -1.0 0 0 0.0</pose>
+      <link name="prop">
+        <visual name="cargo">
+          <cast_shadows>true</cast_shadows>
+          <geometry>
+            <mesh>
+              <uri>model://station_cargo/meshes/parts_crate.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="cargo_payload_robot3_0_screwdriver_set">
+      <static>true</static>
+      <pose>22.0 22.0 -1.0 0 0 0.0</pose>
+      <link name="prop">
+        <visual name="cargo">
+          <cast_shadows>true</cast_shadows>
+          <geometry>
+            <mesh>
+              <uri>model://station_cargo/meshes/screwdriver_set.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="cargo_payload_robot3_0_sample_vials">
+      <static>true</static>
+      <pose>22.0 22.0 -1.0 0 0 0.0</pose>
+      <link name="prop">
+        <visual name="cargo">
+          <cast_shadows>true</cast_shadows>
+          <geometry>
+            <mesh>
+              <uri>model://station_cargo/meshes/sample_vials.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="cargo_payload_robot3_0_component_tray">
+      <static>true</static>
+      <pose>22.0 22.0 -1.0 0 0 0.0</pose>
+      <link name="prop">
+        <visual name="cargo">
+          <cast_shadows>true</cast_shadows>
+          <geometry>
+            <mesh>
+              <uri>model://station_cargo/meshes/component_tray.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="cargo_payload_robot3_0_toolbox">
+      <static>true</static>
+      <pose>22.0 22.0 -1.0 0 0 0.0</pose>
+      <link name="prop">
+        <visual name="cargo">
+          <cast_shadows>true</cast_shadows>
+          <geometry>
+            <mesh>
+              <uri>model://station_cargo/meshes/toolbox.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="cargo_payload_robot3_1_battery_pack">
+      <static>true</static>
+      <pose>22.0 22.0 -1.0 0 0 0.0</pose>
+      <link name="prop">
+        <visual name="cargo">
+          <cast_shadows>true</cast_shadows>
+          <geometry>
+            <mesh>
+              <uri>model://station_cargo/meshes/battery_pack.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="cargo_payload_robot3_1_parts_crate">
+      <static>true</static>
+      <pose>22.0 22.0 -1.0 0 0 0.0</pose>
+      <link name="prop">
+        <visual name="cargo">
+          <cast_shadows>true</cast_shadows>
+          <geometry>
+            <mesh>
+              <uri>model://station_cargo/meshes/parts_crate.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="cargo_payload_robot3_1_screwdriver_set">
+      <static>true</static>
+      <pose>22.0 22.0 -1.0 0 0 0.0</pose>
+      <link name="prop">
+        <visual name="cargo">
+          <cast_shadows>true</cast_shadows>
+          <geometry>
+            <mesh>
+              <uri>model://station_cargo/meshes/screwdriver_set.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="cargo_payload_robot3_1_sample_vials">
+      <static>true</static>
+      <pose>22.0 22.0 -1.0 0 0 0.0</pose>
+      <link name="prop">
+        <visual name="cargo">
+          <cast_shadows>true</cast_shadows>
+          <geometry>
+            <mesh>
+              <uri>model://station_cargo/meshes/sample_vials.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="cargo_payload_robot3_1_component_tray">
+      <static>true</static>
+      <pose>22.0 22.0 -1.0 0 0 0.0</pose>
+      <link name="prop">
+        <visual name="cargo">
+          <cast_shadows>true</cast_shadows>
+          <geometry>
+            <mesh>
+              <uri>model://station_cargo/meshes/component_tray.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="cargo_payload_robot3_1_toolbox">
+      <static>true</static>
+      <pose>22.0 22.0 -1.0 0 0 0.0</pose>
+      <link name="prop">
+        <visual name="cargo">
+          <cast_shadows>true</cast_shadows>
+          <geometry>
+            <mesh>
+              <uri>model://station_cargo/meshes/toolbox.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
   </world>
 </sdf>

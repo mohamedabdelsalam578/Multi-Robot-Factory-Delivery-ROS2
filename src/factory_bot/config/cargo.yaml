@@ -5,6 +5,7 @@ supply_policy: replenishing_demo
 robots:
 - robot1
 - robot2
+- robot3
 deck_z: 0.179
 deck_slots:
 - - -0.035
@@ -50,6 +51,7 @@ types:
     label: Compact toolbox
     mesh: model://station_cargo/meshes/toolbox.obj
 stations:
+  # HOME_3 is parking only (stations.yaml); retain the existing transfer trays.
   HOME_1:
     type: battery_pack
     tray_pose:

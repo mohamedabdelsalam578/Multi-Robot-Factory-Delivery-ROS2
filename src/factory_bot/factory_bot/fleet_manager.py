@@ -1,4 +1,4 @@
-"""fleet_manager: takes delivery requests and runs both robots through them.
+"""fleet_manager: takes delivery requests and runs the fleet through them.
 
 Request in:  /delivery_request (std_msgs/String JSON)
                {"pickup": "STORES", "dropoff": "ASSEMBLY_A", "priority": "routine" | "urgent", "id": "J7"}
@@ -47,7 +47,7 @@ class FleetManager(Node):
     def __init__(self):
         super().__init__("fleet_manager")
         share = get_package_share_directory("factory_bot")
-        self.declare_parameter("robots", ["robot1", "robot2"])
+        self.declare_parameter("robots", ["robot1", "robot2", "robot3"])
         self.declare_parameter("allocation", "greedy")           # or "optimal"
         self.declare_parameter("algorithm", "astar")             # passed on to the navigators
         self.declare_parameter("map_yaml", os.path.join(share, "maps", "factory_map.yaml"))
@@ -74,7 +74,9 @@ class FleetManager(Node):
         self.jobs, self.counter = [], 0
         self.robots = {}
         for i, r in enumerate(get("robots")):
-            self.robots[r] = {"state": "IDLE", "job": None, "status": None, "home": f"HOME_{i + 1}",
+            named = "HOME_" + r.replace("robot", "")
+            home = named if named in self.stations else f"HOME_{i + 1}"
+            self.robots[r] = {"state": "IDLE", "job": None, "status": None, "home": home,
                               "target": None, "sent_seq": 0, "until": 0.0, "idle_since": 0.0, "leg_m": 0.0,
                               "suspended": None}          # a delivery put on hold for an emergency
             self.create_subscription(String, f"/{r}/nav_status", lambda m, r=r: self.on_status(r, m), 10)
@@ -111,7 +113,7 @@ class FleetManager(Node):
                             time.monotonic()-self.status_at.get(name, -math.inf) > 1.5 or
                             st.get("state") not in ("IDLE", "ARRIVED", "FAILED") or
                             not st.get("stopped") or st.get("aside")):
-                            raise ValueError("Wait until both robots are idle and measured stopped")
+                            raise ValueError("Wait until all robots are idle and measured stopped")
                         pose = st.get("pose")
                         if not pose or len(pose) != 3 or not all(math.isfinite(v) for v in pose):
                             raise ValueError("Fresh robot map poses are required")
@@ -148,6 +150,8 @@ class FleetManager(Node):
             priority = req.get("priority", "routine")
             if pickup not in self.stations or dropoff not in self.stations:
                 raise ValueError(f"unknown station in {pickup} -> {dropoff}")
+            if not all(self.stations[s].get("cargo", True) for s in (pickup, dropoff)):
+                raise ValueError("Parking-only homes cannot transfer cargo")
             if priority not in ("routine", "urgent"):
                 raise ValueError(f"priority must be routine or urgent, not {priority!r}")
         except (ValueError, KeyError) as e:
@@ -165,6 +169,8 @@ class FleetManager(Node):
             station, kit = req["station"], req.get("kit", self.get("emergency_kit"))
             if station not in self.stations or kit not in self.stations:
                 raise ValueError(f"unknown station in {kit} -> {station}")
+            if not all(self.stations[s].get("cargo", True) for s in (kit, station)):
+                raise ValueError("Parking-only homes cannot transfer cargo")
         except (ValueError, KeyError) as e:
             self.get_logger().error(f"bad emergency call {msg.data!r}: {e}")
             return

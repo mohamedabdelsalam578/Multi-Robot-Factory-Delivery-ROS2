@@ -30,7 +30,7 @@ def wrap(a):
 class LocCheck(Node):
     def __init__(self):
         super().__init__("loc_check")
-        self.declare_parameter("robots", ["robot1", "robot2"])
+        self.declare_parameter("robots", ["robot1", "robot2", "robot3"])
         self.declare_parameter("map_origin_in_gazebo", [1.0, 1.0])
         self.declare_parameter("csv_dir", os.path.expanduser("~/factory_ws/results"))
         self.robots = list(self.get_parameter("robots").value)

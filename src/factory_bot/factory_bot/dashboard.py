@@ -19,23 +19,24 @@ from PyQt5.QtWidgets import (QApplication, QMainWindow, QWidget, QLabel, QPushBu
                              QFrame, QVBoxLayout, QHBoxLayout, QGridLayout, QComboBox,
                              QStackedWidget, QScrollArea, QDialog, QDialogButtonBox,
                              QTableWidget, QTableWidgetItem, QHeaderView, QAbstractItemView,
-                             QSizePolicy, QFileDialog)
+                             QSizePolicy, QFileDialog, QGraphicsColorizeEffect, QGraphicsScene)
 
 from factory_bot.dashboard_state import (DashboardState, ROBOT_NAMES, age, topic_hz,
                                          real_time_factor, project_map, route_remaining,
                                          image_rgb, delivery_request)
-from factory_bot.dashboard_navigation import (PLANNERS, CONTROLLERS, SETTINGS_TOPIC, TARGETS,
-                                              display_option, navigation_request, settings_consensus)
+from factory_bot.dashboard_navigation import (PLANNERS, CONTROLLERS, SETTINGS_TOPIC,
+                                              display_option, navigation_request, settings_consensus, navigation_targets)
 from factory_bot.dashboard_maps import MapsPanel
 from factory_bot.dashboard_pallet import PalletPanel
 
 BRAND='son3a feh masr | Made in Egypt'
 BG='#1b1116'; PANEL='#2a1a22'; BORDER='#60424e'; TEXT='#f3e8d2'; MUTED='#c4b19d'
-ACCENT='#e7d6b5'; ON_ACCENT='#291820'; GREEN='#b2caa6'; R1='#94cdbd'; R2='#dfb582'; RED='#efa39b'
+ACCENT='#e7d6b5'; ON_ACCENT='#291820'; GREEN='#b2caa6'; R1='#94cdbd'; R2='#dfb582'; R3='#8fbf7a'; RED='#efa39b'
 SCREEN='#170f14'; SCREEN_EDGE='#674650'; SCREEN_TEXT='#f4e9d4'; SCREEN_MUTED='#cdbda7'
 MONO_FAMILY='DejaVu Sans Mono'
-COLORS={'robot1':R1,'robot2':R2}
-MAP_COLORS={'robot1':'#9dd9c5','robot2':'#efbf82'}
+COLORS={'robot1':R1,'robot2':R2,'robot3':R3}
+MAP_COLORS={'robot1':'#9dd9c5','robot2':'#efbf82','robot3':'#9dce84'}
+ROBOT_VISUAL={'robot1':'blue','robot2':'amber','robot3':'amber'}
 
 STYLE=f'''
 QMainWindow, QDialog {{ background: {BG}; color: {TEXT}; }}
@@ -112,6 +113,17 @@ def button(text, callback=None, primary=False, danger=False):
     return w
 
 
+def robot_pixmap(share,robot):
+    pix=QPixmap(str(share/f'models/dashboard/robot_{ROBOT_VISUAL[robot]}.png'))
+    if robot=='robot3':
+        scene=QGraphicsScene();item=scene.addPixmap(pix);effect=QGraphicsColorizeEffect()
+        effect.setColor(QColor(R3));effect.setStrength(1.);item.setGraphicsEffect(effect)
+        image=QImage(pix.size(),QImage.Format_ARGB32_Premultiplied);image.fill(Qt.transparent)
+        painter=QPainter(image);scene.render(painter,QRectF(image.rect()),QRectF(pix.rect()));painter.end()
+        pix=QPixmap.fromImage(image)
+    return pix
+
+
 def clock_text(t):
     if t is None:return '--:--:--'
     t=max(0,int(t));return f'{t//3600:02d}:{t//60%60:02d}:{t%60:02d}'
@@ -154,7 +166,7 @@ class Metric(Card):
         super().__init__();self.box.setSpacing(5);self.box.setContentsMargins(14,11,14,11)
         self.box.addWidget(text_label(title,11,MUTED,True,True))
         row=QHBoxLayout();self.value=text_label('—',30,ACCENT,True,True)
-        row.addWidget(self.value);row.addStretch();row.addWidget(text_label(suffix,10,MUTED))
+        row.addWidget(self.value);row.addStretch();self.suffix=text_label(suffix,10,MUTED);row.addWidget(self.suffix)
         self.box.addLayout(row)
 
 
@@ -221,7 +233,7 @@ class FactoryView(QWidget):
                 p.drawPolygon(QPolygonF(pts))
         values=self.snapshot['values'];fleet=values.get('/fleet/state',{})
         if self.routes:
-            for robot in ROBOT_NAMES:
+            for robot in self.snapshot.get('robots',ROBOT_NAMES):
                 path=values.get(f'/{robot}/plan',[])
                 nav=values.get(f'/{robot}/nav_status',{})
                 if not path or nav.get('state') not in ('DRIVING','BLOCKED','ALIGNING','RECOVERING'):continue
@@ -246,7 +258,7 @@ class FactoryView(QWidget):
                 p.setPen(QColor(SCREEN_TEXT));p.drawText(chip,Qt.AlignCenter,caption)
                 p.setPen(Qt.NoPen);p.setBrush(QColor(SCREEN_TEXT));p.drawEllipse(pos,2.5,2.5)
         self.robot_hits={}
-        for robot in ROBOT_NAMES:
+        for robot in self.snapshot.get('robots',ROBOT_NAMES):
             nav=values.get(f'/{robot}/nav_status',{});pose=nav.get('pose')
             if not pose:pose=fleet.get('robots',{}).get(robot,{}).get('pose')
             if not pose:continue
@@ -318,10 +330,11 @@ class SpeedChart(QWidget):
 class Dashboard(QMainWindow):
     def __init__(self,share,state,bridge=None):
         super().__init__();self.share,self.state,self.bridge=share,state,bridge
+        self.robots=state.robots
         configure_mono_font(share);QApplication.instance().setFont(mono_font(14))
         self.stations=yaml.safe_load((share/'config/stations.yaml').read_text())['stations']
         self.zones=yaml.safe_load((share/'config/zones.yaml').read_text())['zones']
-        self.current_robot='robot1';self.camera_key=None;self.camera_error=None;self.last_tables=None;self.last_events=None
+        self.current_robot=self.robots[0];self.camera_key=None;self.camera_error=None;self.last_tables=None;self.last_events=None
         self.snapshot=state.snapshot();self.actions=[]
         self.setWindowTitle(BRAND);self.setMinimumSize(1000,680)
         self.setStyleSheet(STYLE)
@@ -381,23 +394,26 @@ class Dashboard(QMainWindow):
         self.map.collisions=json.loads((self.share/'models/industrial_factory/manifest.json').read_text())['collisions']
         self.map.selected.connect(self.select_robot);stage.box.addWidget(self.map,1)
         legend=QHBoxLayout();legend.setContentsMargins(16,7,16,0);legend.setSpacing(18)
-        for title,c in [('●  ROBOT 01',R1),('●  ROBOT 02',R2),('▰  RESTRICTED',RED),('▰  SLOW ZONE',R2)]:legend.addWidget(text_label(title,9,c,False,True))
+        self.robot_legend={}
+        for robot in ROBOT_NAMES:
+            label=text_label('●  ROBOT 0'+robot[-1],9,COLORS[robot],False,True);legend.addWidget(label);self.robot_legend[robot]=label
+        for title,c in [('▰  RESTRICTED',RED),('▰  SLOW ZONE',R2)]:legend.addWidget(text_label(title,9,c,False,True))
         legend.addStretch();stage.box.addLayout(legend);leftbox.addWidget(stage,1)
         metrics=QHBoxLayout();metrics.setSpacing(10);self.metrics={}
-        for key,title,suffix in [('delivered','DELIVERED','JOBS'),('queue','IN QUEUE','JOBS'),('moving','ON THE MOVE','/ 2'),('waits','TRAFFIC WAITS','EVENTS')]:
+        for key,title,suffix in [('delivered','DELIVERED','JOBS'),('queue','IN QUEUE','JOBS'),('moving','ON THE MOVE','/ '+str(len(self.robots))),('waits','TRAFFIC WAITS','EVENTS')]:
             m=Metric(title,suffix);self.metrics[key]=m;metrics.addWidget(m)
         leftbox.addLayout(metrics)
-        robotrow=QHBoxLayout();robotrow.setSpacing(12);self.robot_cards={}
-        for robot in ROBOT_NAMES:
+        robotgrid=QGridLayout();robotgrid.setSpacing(12);self.robot_cards={}
+        for i,robot in enumerate(ROBOT_NAMES):
             card=Card();card.box.setContentsMargins(11,8,11,8);row=QHBoxLayout();row.setSpacing(6)
-            im=QLabel();pix=QPixmap(str(self.share/f'models/dashboard/robot_{"blue" if robot=="robot1" else "amber"}.png'))
+            im=QLabel();pix=robot_pixmap(self.share,robot)
             im.setPixmap(pix.scaled(122,88,Qt.KeepAspectRatio,Qt.SmoothTransformation));im.setFixedSize(122,88);row.addWidget(im)
             col=QVBoxLayout();col.setSpacing(3);col.addWidget(text_label('ROBOT 0'+robot[-1],12,COLORS[robot],True))
             status=text_label('Waiting for telemetry',11,MUTED);goal=text_label('No active mission',11,MUTED);col.addWidget(status);col.addWidget(goal)
             inspect=button('Inspect →',lambda checked=False,r=robot:self.select_robot(r));inspect.setStyleSheet('padding: 4px 6px; border: none; background: transparent; text-align: left;')
-            col.addWidget(inspect);row.addLayout(col,1);card.box.addLayout(row);robotrow.addWidget(card)
+            col.addWidget(inspect);row.addLayout(col,1);card.box.addLayout(row);robotgrid.addWidget(card,i//2,i%2)
             self.robot_cards[robot]=(card,status,goal)
-        leftbox.addLayout(robotrow)
+        leftbox.addLayout(robotgrid)
         events=Card('ACTIVITY','LATEST EVENTS');events.box.setContentsMargins(14,10,14,10);events.box.setSpacing(4);self.activity=[]
         for _ in range(3):
             lab=text_label('—',11,MUTED);lab.setWordWrap(True);events.box.addWidget(lab);self.activity.append(lab)
@@ -406,8 +422,8 @@ class Dashboard(QMainWindow):
         rightbox=QVBoxLayout(right);rightbox.setContentsMargins(0,0,0,0);rightbox.setSpacing(12)
         camcard=Card();camcard.setObjectName('screenCard');camcard.box.setContentsMargins(12,10,12,10);camcard.box.setSpacing(6)
         crow=QHBoxLayout();crow.addWidget(text_label('FIRST-PERSON VIEW',11,SCREEN_TEXT,True,True));crow.addStretch()
-        self.robotbox=QComboBox();self.robotbox.addItems(['Robot 01','Robot 02']);self.robotbox.setAccessibleName('Camera robot')
-        self.robotbox.currentIndexChanged.connect(lambda i:self.select_robot(ROBOT_NAMES[i]));crow.addWidget(self.robotbox);camcard.box.addLayout(crow)
+        self.robotbox=QComboBox();self.robotbox.addItems(['Robot 0'+r[-1] for r in self.robots]);self.robotbox.setAccessibleName('Camera robot')
+        self.robotbox.currentIndexChanged.connect(lambda i:self.select_robot(self.robots[i]));crow.addWidget(self.robotbox);camcard.box.addLayout(crow)
         self.camera=CameraView();camcard.box.addWidget(self.camera,1)
         controls=QHBoxLayout();controls.addWidget(text_label('FRONT RGB · 80° FOV',9,SCREEN_MUTED,False,True));controls.addStretch()
         controls.addWidget(button('Expand',self.expand_camera));camcard.box.addLayout(controls);rightbox.addWidget(camcard,1)
@@ -464,10 +480,10 @@ class Dashboard(QMainWindow):
         if hasattr(self,'map'):self.map.mode='model' if i==0 else 'plan';self.map.reset()
 
     def select_robot(self,robot):
-        if robot not in ROBOT_NAMES:return
+        if robot not in self.robots:return
         self.current_robot=robot;self.camera_key=None;self.camera_error=None
         if self.bridge:self.bridge.set_camera(robot if self.pages.currentIndex()==0 else None)
-        if self.robotbox.currentIndex()!=ROBOT_NAMES.index(robot):self.robotbox.setCurrentIndex(ROBOT_NAMES.index(robot))
+        if self.robotbox.currentIndex()!=self.robots.index(robot):self.robotbox.setCurrentIndex(self.robots.index(robot))
         self.refresh()
 
     def navigation_dialog(self):
@@ -475,7 +491,7 @@ class Dashboard(QMainWindow):
         box=QVBoxLayout(d);box.setContentsMargins(24,24,24,24);box.setSpacing(16)
         box.addWidget(text_label('NAVIGATION / SESSION DEFAULTS',11,MUTED,True,True))
         box.addWidget(text_label('Choose how the robots move',24,ACCENT,True))
-        hint=text_label('Applies to both robots when a new route leg starts. Active routes keep their current settings. Defaults reset when the fleet is restarted.',12,MUTED)
+        hint=text_label('Applies to all robots when a new route leg starts. Active routes keep their current settings. Defaults reset when the fleet is restarted.',12,MUTED)
         hint.setWordWrap(True);box.addWidget(hint)
         initial=self.state.snapshot()['values'].get(SETTINGS_TOPIC,{})
         common=settings_consensus(initial.get('nodes',{}))
@@ -512,7 +528,7 @@ class Dashboard(QMainWindow):
             apply.setEnabled(available and not pending)
             for combo in controls.values():combo.setEnabled(not pending)
             lines=[]
-            for target,keys in TARGETS.items():
+            for target,keys in navigation_targets(self.robots).items():
                 values=data.get('nodes',{}).get(target,{})
                 labels=[display_option(values.get(k),PLANNERS if k=='algorithm' else CONTROLLERS) for k in keys]
                 lines.append(target+'  /  '+' + '.join(labels))
@@ -527,8 +543,8 @@ class Dashboard(QMainWindow):
             elif pending:message='Applying and verifying defaults…'
             elif data.get('error'):message=data['error']
             elif available and confirmed:message='Applied and verified. New route legs will use your selection.'
-            elif available:message='Current defaults read from all three nodes. Choose options, then apply.'
-            else:message='Waiting for parameter services on the fleet manager and both navigators.'
+            elif available:message='Current defaults read from all fleet nodes. Choose options, then apply.'
+            else:message='Waiting for parameter services on the fleet manager and all navigators.'
             set_text(note,message);note.setStyleSheet('color: '+(RED if form_error[0] or data.get('error') else GREEN if confirmed and available else MUTED)+';')
         def submit():
             try:
@@ -595,6 +611,13 @@ class Dashboard(QMainWindow):
     def refresh(self):
         if not hasattr(self,'camera'):return
         s=self.state.snapshot();self.snapshot=s;v=s['values'];now=time.monotonic()
+        if self.robots!=s['robots']:
+            self.robots=s['robots'];self.robotbox.blockSignals(True);self.robotbox.clear()
+            self.robotbox.addItems(['Robot 0'+r[-1] for r in self.robots]);self.robotbox.blockSignals(False)
+            self.select_robot(self.current_robot if self.current_robot in self.robots else self.robots[0])
+        for robot,(card,*_) in self.robot_cards.items():
+            card.setVisible(robot in self.robots);self.robot_legend[robot].setVisible(robot in self.robots)
+        set_text(self.metrics['moving'].suffix,'/ '+str(len(self.robots)))
         fresh=age(s,'/fleet/state',now)<3 and not s['error'] and not s['preview']
         settings=v.get(SETTINGS_TOPIC,{})
         maps=v.get('/maps/status',{});map_busy=maps.get('busy') or v.get('/fleet/state',{}).get('map_paused',False)
@@ -627,7 +650,7 @@ class Dashboard(QMainWindow):
         numbers={'delivered':fleet.get('delivered','—'),'queue':len(fleet['queue']) if 'queue' in fleet else '—',
                  'moving':sum((v.get(f'/{r}/nav_status',{}).get('state') in ('DRIVING','ALIGNING') or
                     (v.get(f'/{r}/nav_status',{}).get('state')=='RECOVERING' and v.get(f'/{r}/nav_status',{}).get('recovery',{}).get('phase')=='backing'))
-                    and v.get('/traffic/state',{}).get('robots',{}).get(r,{}).get('cmd','go')!='wait' for r in ROBOT_NAMES) if fresh or s['preview'] else '—',
+                    and v.get('/traffic/state',{}).get('robots',{}).get(r,{}).get('cmd','go')!='wait' for r in self.robots) if fresh or s['preview'] else '—',
                  'waits':sum(rec.get('waits',0) for rec in traffic.get('robots',{}).values()) if traffic else '—'}
         for key,value in numbers.items():set_text(self.metrics[key].value,value)
         self.map.set_snapshot(s,self.current_robot)
@@ -693,7 +716,7 @@ class Dashboard(QMainWindow):
                              display_option(goal.get('algorithm'),PLANNERS) if goal else '—',display_option(goal.get('controller'),CONTROLLERS) if goal else '—'])
             self.fill_table(self.active_table,rows)
             self.fill_table(self.queue_table,[[j['id'],friendly(j['priority']),friendly(j['pickup']),friendly(j['dropoff']),f"{j['waiting_s']:.0f} s"] for j in fleet.get('queue',[])])
-            expected=['/fleet/state','/traffic/state']+[f'/{r}/{t}' for r in ROBOT_NAMES for t in ['nav_status','odom','scan','rear_obstacle_scan','localization_ok','camera/image_raw']]
+            expected=['/fleet/state','/traffic/state']+[f'/{r}/{t}' for r in self.robots for t in ['nav_status','odom','scan','rear_obstacle_scan','localization_ok','camera/image_raw']]
             self.fill_table(self.topic_table,[[t,('STANDBY' if t.endswith('/camera/image_raw') and t!=f"/{s.get('active_camera')}/camera/image_raw" else ('LIVE' if age(s,t,now)<3 else 'NO DATA / STALE')),f'{age(s,t,now):.1f}s' if math.isfinite(age(s,t,now)) else '—',f'{topic_hz(s,t,now):.1f} Hz'] for t in expected])
             self.fill_table(self.event_table,[[clock_text(ev['sim']),ev['kind'].upper(),ev['message']] for ev in events])
             logs=[value['message'] for key,value in v.items() if key.startswith('/diagnostics/')]
@@ -703,7 +726,7 @@ class Dashboard(QMainWindow):
                               'cpu':f"{resources['cpu']:.0f}" if resources.get('cpu') is not None else '—',
                               'ram':f"{resources['ram_used_gb']:.1f} / {resources['ram_total_gb']:.1f}" if resources else '—',
                               'failed':fleet.get('failed','—')}.items():set_text(self.diagnostics[key].value,value)
-        self.chart.history=s['speed_history']
+        self.chart.history={r:s['speed_history'][r] for r in self.robots}
         if self.pages.currentIndex()==2:self.chart.update()
 
     def closeEvent(self,e):
@@ -721,24 +744,31 @@ def preview(state,share):
     """Explicitly labeled design fixture. Never publishes ROS messages."""
     state.preview=True;now=time.monotonic();state.clock(138.2,now)
     robots={'robot1':{'state':'TO_DROPOFF','job':'J003','priority':'urgent','target':'QC_LAB','pose':[3.3,7.8,1.0],'nav':'DRIVING'},
-            'robot2':{'state':'TO_PICKUP','job':'J004','priority':'routine','target':'TOOL_CRIB','pose':[10.2,6.,3.1],'nav':'DRIVING'}}
-    state.update('/fleet/state',{'robots':robots,'queue':[{'id':'J005','priority':'routine','pickup':'STORES','dropoff':'ASSEMBLY_A','waiting_s':12}],
+            'robot2':{'state':'TO_PICKUP','job':'J004','priority':'routine','target':'TOOL_CRIB','pose':[10.2,6.,3.1],'nav':'DRIVING'},
+            'robot3':{'state':'TO_DROPOFF','job':'J006','priority':'routine','target':'ASSEMBLY_B','pose':[7.5,4.2,0.2],'nav':'DRIVING'}}
+    state.update('/fleet/state',{'robots':{r:robots[r] for r in state.robots},'queue':[{'id':'J005','priority':'routine','pickup':'STORES','dropoff':'ASSEMBLY_A','waiting_s':12}],
                                  'delivered':8,'failed':0},now)
-    state.update('/traffic/state',{'robots':{'robot1':{'cmd':'go','waits':2},'robot2':{'cmd':'wait','because':'robot1','rule':'give way','waits':1}}},now)
-    for r in ROBOT_NAMES:
+    traffic={'robot1':{'cmd':'go','waits':2},'robot2':{'cmd':'wait','because':'robot1','rule':'give way','waits':1},
+             'robot3':{'cmd':'go','waits':0}}
+    state.update('/traffic/state',{'robots':{r:traffic[r] for r in state.robots}},now)
+    robots={r:robots[r] for r in state.robots}
+    for r in state.robots:
         state.update(f'/{r}/nav_status',{'pose':robots[r]['pose'],'state':'DRIVING','goal':{'algorithm':'astar','controller':'pure_pursuit'}},now)
         state.update(f'/{r}/localization_ok',True,now)
         state.update(f'/{r}/odom',{'v':.23 if r=='robot1' else 0,'w':.1},now)
         state.update(f'/{r}/scan',{'nearest':1.23,'beams':360,'max_range':12},now)
-    state.update('/robot1/plan',[(3.3,7.8),(4.7,9.),(7,10.7)],now)
-    state.update('/robot2/plan',[(10.2,6.),(7.,6.),(3.7,6.),(.6,4.5)],now)
-    state.update(SETTINGS_TOPIC,{'nodes':{name:{key:'astar' if key=='algorithm' else 'pure_pursuit' for key in keys} for name,keys in TARGETS.items()},'ready':True,'applying':False,'error':''},now)
+    routes={'robot1':[(3.3,7.8),(4.7,9.),(7,10.7)],
+            'robot2':[(10.2,6.),(7.,6.),(3.7,6.),(.6,4.5)],
+            'robot3':[(7.5,4.2),(10.,4.2),(13.6,4.2)]}
+    for r in state.robots:state.update(f'/{r}/plan',routes[r],now)
+    state.update(SETTINGS_TOPIC,{'nodes':{name:{key:'astar' if key=='algorithm' else 'pure_pursuit' for key in keys} for name,keys in navigation_targets(state.robots).items()},'ready':True,'applying':False,'error':''},now)
     state.event('system','Design preview · controls disabled',now)
 
 
 def main(args=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--preview',action='store_true')
+    parser.add_argument('--robots',default=','.join(ROBOT_NAMES),help='Comma-separated fleet names')
     parser.add_argument('--assets',type=Path)
     parser.add_argument('--capture',type=Path,help='Save a dashboard screenshot after capture-after seconds')
     parser.add_argument('--capture-after',type=float,default=8)
@@ -759,7 +789,9 @@ def main(args=None):
                        (QPalette.ButtonText,TEXT),(QPalette.Highlight,ACCENT),(QPalette.HighlightedText,ON_ACCENT)]:
         palette.setColor(role,QColor(color))
     app.setPalette(palette)
-    state=DashboardState();bridge=None
+    robots=tuple(r.strip() for r in options.robots.split(',') if r.strip())
+    if not robots or any(r not in ROBOT_NAMES for r in robots):parser.error('Unknown or empty robot list')
+    state=DashboardState(robots);bridge=None
     if options.preview:preview(state,share)
     else:
         from factory_bot.dashboard_ros import RosBridge

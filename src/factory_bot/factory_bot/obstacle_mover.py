@@ -38,7 +38,7 @@ class ObstacleMover(Node):
         super().__init__("obstacle_mover")
         share = get_package_share_directory("factory_bot")
         self.declare_parameter("enabled", True)
-        self.declare_parameter("robots", ["robot1", "robot2"])
+        self.declare_parameter("robots", ["robot1", "robot2", "robot3"])
         self.declare_parameter("config", os.path.join(share, "config", "obstacles.yaml"))
         with open(self.get_parameter("config").value) as f:
             cfg = yaml.safe_load(f)
@@ -56,7 +56,7 @@ class ObstacleMover(Node):
             self.create_subscription(Odometry, f"/{r}/ground_truth",
                                      lambda msg, r=r: self.on_robot(msg,r), 10)
         self.client = self.create_client(SetEntityPose, f"/world/{cfg.get('world', 'factory')}/set_pose")
-        self.pallet=PalletControl(PlacementPolicy.from_share(share,cfg),self.placeable['pallet_1'],
+        self.pallet=PalletControl(PlacementPolicy.from_share(share,cfg,robots=self.robot_names),self.placeable['pallet_1'],
             lambda x,y,z:self.set_pose('pallet_1',x,y,z),self.on_pallet_changed)
         latched=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL,reliability=ReliabilityPolicy.RELIABLE)
         self.create_subscription(String,'/fleet/pallet_request',self.on_pallet_request,10)

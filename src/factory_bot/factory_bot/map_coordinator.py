@@ -101,7 +101,7 @@ class MapCoordinator(Node):
     def __init__(self):
         super().__init__('map_coordinator')
         self.share = Path(get_package_share_directory('factory_bot'))
-        defaults = {'robots': ['robot1', 'robot2'], 'map_yaml': str(self.share/'maps/factory_map.yaml'),
+        defaults = {'robots': ['robot1', 'robot2', 'robot3'], 'map_yaml': str(self.share/'maps/factory_map.yaml'),
             'algorithm': 'astar', 'controller': 'pure_pursuit', 'icp_backend': 'python', 'traffic': True,
             'ready_timeout': 60.0,
             'state_dir': str(Path.home()/'factory_ws/work/map_control')}
@@ -174,7 +174,7 @@ class MapCoordinator(Node):
         records = fleet.get('robots', {})
         if set(records) != set(self.robots) or any(v.get('state') != 'IDLE' or v.get('job') or
                 v.get('suspended') for v in records.values()):
-            raise ValueError('Wait for both robots to finish their missions and return idle')
+            raise ValueError('Wait for all robots to finish their missions and return idle')
         # A held fleet retains its verified pose snapshot even while its navigation group is stopped.
         if self.machine.phase == 'ERROR_HELD' and fleet.get('map_paused') and self.machine.snapshot: return
         for r in self.robots:

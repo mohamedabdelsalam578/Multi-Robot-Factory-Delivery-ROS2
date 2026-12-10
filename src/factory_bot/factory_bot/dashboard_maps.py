@@ -12,6 +12,7 @@ from PyQt5.QtWidgets import (QWidget, QFrame, QLabel, QPushButton, QComboBox, QF
 
 from factory_bot.map_catalog import inspect_map
 from factory_bot.dashboard_navigation import SETTINGS_TOPIC
+from factory_bot.dashboard_state import ROBOT_NAMES
 
 
 class OccupancyView(QWidget):
@@ -50,12 +51,13 @@ class OccupancyView(QWidget):
             pos = point(station['x'], station['y']); p.setPen(QColor('#c4b19d'))
             if not rect.contains(pos): continue
             p.setClipping(False); p.drawEllipse(pos, 3, 3)
-            offset = 15 if name == 'HOME_1' else 29 if name == 'HOME_2' else -5
+            offset = 15 if name == 'HOME_1' else 29 if name == 'HOME_2' else 43 if name == 'HOME_3' else -5
             p.drawText(pos+QPointF(6, offset), name.replace('_', ' '))
         p.setClipRect(rect)
+        colors = {'robot1': '#94cdbd', 'robot2': '#dfb582', 'robot3': '#8fbf7a'}
         for name, pose in self.robots.items():
             pos = point(*pose[:2]); p.setPen(Qt.NoPen)
-            p.setBrush(QColor('#94cdbd' if name == 'robot1' else '#dfb582')); p.drawEllipse(pos, 6, 6)
+            p.setBrush(QColor(colors.get(name, '#dfb582'))); p.drawEllipse(pos, 6, 6)
             if len(pose)>2:
                 p.setPen(QPen(QColor('#f3e8d2'),2));p.drawLine(pos,point(pose[0]+.35*math.cos(pose[2]),pose[1]+.35*math.sin(pose[2])))
 
@@ -96,7 +98,7 @@ class MapsPanel(QWidget):
         self.note = QLabel(''); self.note.setWordWrap(True); self.note.setAccessibleName('Map activation status')
         self.note.setTextFormat(Qt.PlainText)
         controls.addWidget(self.note)
-        hint = QLabel('Switching requires both robots idle and stopped.\n\nThe queue stays in memory. Navigation reloads together; deliveries resume after localization is verified.\n\nMaps must use the factory frame: Gazebo world minus (1, 1).')
+        hint = QLabel('Switching requires all robots idle and stopped.\n\nThe queue stays in memory. Navigation reloads together; deliveries resume after localization is verified.\n\nMaps must use the factory frame: Gazebo world minus (1, 1).')
         hint.setWordWrap(True); hint.setStyleSheet('color: #c4b19d;'); controls.addWidget(hint)
         controls.addStretch(); row.addWidget(right, 1); box.addLayout(row, 1)
         self.choose(str((share/'maps/factory_map.yaml').resolve()))
@@ -179,7 +181,7 @@ class MapsPanel(QWidget):
         else: message = 'Inspect the preview, then activate. The generated map remains available.'
         self.note.setText(message)
         self.note.setStyleSheet('color: '+('#efa39b' if self.error or status.get('request_error') or status.get('error') else '#c4b19d')+';')
-        self.view.robots = {r: v['pose'] for r in ('robot1', 'robot2')
+        self.view.robots = {r: v['pose'] for r in snapshot.get('robots',ROBOT_NAMES)
             if (v := snapshot['values'].get('/'+r+'/nav_status', {})).get('pose')
             and now-snapshot['seen'].get('/'+r+'/nav_status', -float('inf')) < 2.5}
         self.view.update()

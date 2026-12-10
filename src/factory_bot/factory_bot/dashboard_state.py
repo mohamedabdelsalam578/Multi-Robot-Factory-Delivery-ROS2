@@ -7,7 +7,7 @@ import time
 
 import numpy as np
 
-ROBOT_NAMES = ('robot1', 'robot2')
+ROBOT_NAMES = ('robot1', 'robot2', 'robot3')
 
 
 def route_remaining(path, pose):
@@ -47,6 +47,8 @@ def image_rgb(width, height, step, encoding, data):
 def delivery_request(pickup, dropoff, priority, stations):
     if pickup not in stations or dropoff not in stations:
         raise ValueError('Select a valid pickup and destination.')
+    if not all(stations[s].get("cargo", True) for s in (pickup, dropoff)):
+        raise ValueError('Parking-only homes cannot transfer cargo.')
     if pickup == dropoff:
         raise ValueError('Pickup and destination must be different.')
     if priority not in ('routine', 'urgent'):
@@ -55,7 +57,8 @@ def delivery_request(pickup, dropoff, priority, stations):
 
 
 class DashboardState:
-    def __init__(self):
+    def __init__(self, robots=ROBOT_NAMES):
+        self.robots = tuple(robots)
         self.lock = threading.RLock()
         self.values, self.seen, self.rates = {}, {}, {}
         self.events = deque(maxlen=120)
@@ -79,6 +82,8 @@ class DashboardState:
             samples = self.rates.setdefault(topic, deque(maxlen=240))
             samples.append(now)
             if topic == '/fleet/state':
+                robots = tuple(r for r in ROBOT_NAMES if r in value.get('robots', {}))
+                if robots:self.robots = robots
                 for r, rec in value.get('robots', {}).items():
                     old = (previous or {}).get('robots', {}).get(r, {})
                     if rec.get('job') and (rec.get('job'), rec.get('target')) != (old.get('job'), old.get('target')):
@@ -114,7 +119,7 @@ class DashboardState:
 
     def snapshot(self):
         with self.lock:
-            return {'values': copy.deepcopy(self.values), 'seen': dict(self.seen),
+            return {'robots': self.robots, 'values': copy.deepcopy(self.values), 'seen': dict(self.seen),
                     'rates': {t: tuple(q) for t, q in self.rates.items()},
                     'events': list(self.events), 'sim': self.sim_time,
                     'clock': tuple(self.clock_history),

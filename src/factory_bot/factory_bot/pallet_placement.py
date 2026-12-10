@@ -97,12 +97,16 @@ class PlacementPolicy:
                     self.corridors.append((name,swept))
 
     @classmethod
-    def from_share(cls,share,config=None):
+    def from_share(cls,share,config=None,robots=None):
         share=Path(share);config=config or yaml.safe_load((share/'config/obstacles.yaml').read_text())
         names=set(config['movers'])|{'pallet_1'};world=ET.parse(share/'worlds/factory.sdf').getroot()
         bounds={m.get('name'):primitive_bounds(m) for m in world.findall('./world/model') if m.get('name') in names}
         if set(bounds)!=names:raise ValueError('Missing factory mover collision models')
         stations=yaml.safe_load((share/'config/stations.yaml').read_text())['stations']
+        if robots is not None:
+            fleet=set(robots)
+            stations={n:s for n,s in stations.items()
+                      if not (n.startswith('HOME_') and f'robot{n[5:]}' not in fleet)}
         return cls(inspect_map(str(share/'maps/factory_map.yaml')),config,bounds,stations=stations)
 
     def snap(self,x,y):

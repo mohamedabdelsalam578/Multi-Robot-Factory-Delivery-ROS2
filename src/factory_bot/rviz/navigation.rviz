@@ -29,6 +29,14 @@ Visualization Manager:
         Value: /robot2/robot_description
         Durability Policy: Transient Local
       TF Prefix: robot2
+    - Class: rviz_default_plugins/RobotModel
+      Name: robot3 model
+      Enabled: true
+      Description Source: Topic
+      Description Topic:
+        Value: /robot3/robot_description
+        Durability Policy: Transient Local
+      TF Prefix: robot3
     - Class: rviz_default_plugins/LaserScan
       Name: robot1 scan
       Enabled: true
@@ -49,6 +57,16 @@ Visualization Manager:
       Color: 60; 120; 255
       Size (m): 0.05
       Style: Points
+    - Class: rviz_default_plugins/LaserScan
+      Name: robot3 scan
+      Enabled: true
+      Topic:
+        Value: /robot3/scan
+        Reliability Policy: Best Effort
+      Color Transformer: FlatColor
+      Color: 40; 200; 40
+      Size (m): 0.05
+      Style: Points
     - Class: rviz_default_plugins/Path
       Name: robot1 plan
       Enabled: true
@@ -62,6 +80,13 @@ Visualization Manager:
       Topic:
         Value: /robot2/plan
       Color: 240; 140; 40
+      Line Style: Lines
+    - Class: rviz_default_plugins/Path
+      Name: robot3 plan
+      Enabled: true
+      Topic:
+        Value: /robot3/plan
+      Color: 40; 200; 40
       Line Style: Lines
   Global Options:
     Fixed Frame: map

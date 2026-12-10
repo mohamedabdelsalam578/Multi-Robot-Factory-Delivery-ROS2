@@ -25,7 +25,7 @@ class PalletControl:
             if action=='remove':
                 target=[self.spec['parked'][0]-self.policy.offset[0],self.spec['parked'][1]-self.policy.offset[1]];place='parked'
             elif action=='place':
-                if robots is None:raise ValueError('Waiting for fresh positions from both robots')
+                if robots is None:raise ValueError('Waiting for fresh positions from all robots')
                 valid,reason,target=self.policy.validate(request.get('x'),request.get('y'),robots)
                 if not valid:raise ValueError(reason)
                 place=request.get('place','grid') if internal else 'grid'

@@ -114,7 +114,7 @@ def test_mapping_waits_for_pallet_lock_and_captures_the_completed_placement():
     assert session.phase=='PARKING' and session.world['pallet']['pose']==[3.5,4.]
 
 
-@pytest.mark.parametrize('name',['HOME_1','HOME_2','STORES','TOOL_CRIB','QC_LAB','ASSEMBLY_A','ASSEMBLY_B'])
+@pytest.mark.parametrize('name',['HOME_1','HOME_2','HOME_3','STORES','TOOL_CRIB','QC_LAB','ASSEMBLY_A','ASSEMBLY_B'])
 def test_stations_are_protected_even_when_no_robot_is_docked(policy,name):
     import yaml
     station=yaml.safe_load((PKG/'config/stations.yaml').read_text())['stations'][name]
@@ -130,4 +130,15 @@ def test_pallet_edge_and_clearance_cannot_clip_a_station_while_its_centre_is_out
     # reaches x=1.975: only 0.075 m from its 0.6 m docking envelope.
     allowed,reason,_=policy.validate(2.5,0.,robots={})
     assert not allowed and 'HOME_2' in reason
-    assert policy.validate(2.75,0.,robots={})[0]
+    # HOME_3 at x=3.2 leaves no on-aisle gap for a 1.05 m pallet between the homes;
+    # a clear open-floor point still validates.
+    assert policy.validate(3.5,4.,robots={})[0]
+
+
+def test_home3_clearance_follows_configured_fleet_membership():
+    # Two-robot fleets leave the former HOME_3 aisle cell free for pallet placement.
+    two=PlacementPolicy.from_share(PKG,robots=('robot1','robot2'))
+    assert two.validate(2.75,0.)[0]
+    three=PlacementPolicy.from_share(PKG,robots=('robot1','robot2','robot3'))
+    allowed,reason,_=three.validate(2.75,0.)
+    assert not allowed and 'HOME_3' in reason

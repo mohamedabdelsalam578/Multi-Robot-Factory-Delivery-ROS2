@@ -38,7 +38,7 @@ def launch_setup(context, *args, **kwargs):
 def generate_launch_description():
     default_map = os.path.join(get_package_share_directory("factory_bot"), "maps", "factory_map.yaml")
     return LaunchDescription([
-        DeclareLaunchArgument("robots", default_value="robot1,robot2"),
+        DeclareLaunchArgument("robots", default_value="robot1,robot2,robot3"),
         DeclareLaunchArgument("map", default_value=default_map,
                               description="Saved map YAML shared by map server, ICP and navigators"),
         DeclareLaunchArgument("controller", default_value="pure_pursuit",

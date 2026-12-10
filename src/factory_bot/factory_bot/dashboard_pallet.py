@@ -8,6 +8,7 @@ from PyQt5.QtGui import QColor,QPainter,QPen,QPolygonF
 from PyQt5.QtWidgets import QWidget,QFrame,QLabel,QPushButton,QDoubleSpinBox,QVBoxLayout,QHBoxLayout,QFormLayout
 
 from factory_bot.dashboard_maps import OccupancyView
+from factory_bot.dashboard_state import ROBOT_NAMES
 from factory_bot.pallet_placement import PlacementPolicy,rectangle
 
 
@@ -61,7 +62,7 @@ class PalletGrid(OccupancyView):
 class PalletPanel(QWidget):
     def __init__(self,share,state,send,stations,zones,live):
         super().__init__();self.state=state;self.send=send;self.live=live
-        self.policy=PlacementPolicy.from_share(share);self.pending=None;self.error=''
+        self.policy=PlacementPolicy.from_share(share,robots=state.robots);self.pending=None;self.error=''
         box=QVBoxLayout(self);box.setContentsMargins(0,0,0,0);box.setSpacing(12)
         hint=QLabel('PALLET / DYNAMIC OBSTACLE\nClick a grid point to place or move the existing pallet. Keep the whole pallet clear of red actor corridors and blue station docking areas.')
         hint.setWordWrap(True);box.addWidget(hint)
@@ -110,7 +111,7 @@ class PalletPanel(QWidget):
                 self.error=response['message'] if response['phase'] in ('REJECTED','FAILED','UNCERTAIN') else ''
                 if response['phase'] in ('APPLIED','REJECTED','FAILED'):self.pending=None
             elif now-started>10:self.error='No pallet acknowledgement; check the connection. Showing the last confirmed position.';self.pending=None
-        robots={r:st['pose'] for r in ('robot1','robot2') if (st:=values.get('/'+r+'/nav_status',{})).get('pose') and now-snapshot['seen'].get('/'+r+'/nav_status',-math.inf)<2.5}
+        robots={r:st['pose'] for r in snapshot.get('robots',ROBOT_NAMES) if (st:=values.get('/'+r+'/nav_status',{})).get('pose') and now-snapshot['seen'].get('/'+r+'/nav_status',-math.inf)<2.5}
         valid,reason,target=self.policy.validate(self.x.value(),self.y.value(),robots)
         self.view.target=target;self.view.valid=valid;self.view.pallet=pallet or None;self.view.robots=robots;self.view.update()
         self.selection.setText(f'Selected ({target[0]:.2f}, {target[1]:.2f}) m\n'+reason)
@@ -126,6 +127,6 @@ class PalletPanel(QWidget):
         elif busy or pallet.get('blocked'):message='Pallet controls are locked during mapping or map switching'
         elif self.error:message=self.error
         elif self.pending or pallet.get('pending'):message='Waiting for Gazebo placement acknowledgement'
-        elif not pallet.get('robots_ready'):message='Waiting for fresh positions from both robots'
+        elif not pallet.get('robots_ready'):message='Waiting for fresh positions from all robots'
         else:message='Select a valid grid point, then place or move the pallet.'
         self.note.setText(message);self.note.setStyleSheet('color: '+('#efa39b' if self.error else '#c4b19d'))

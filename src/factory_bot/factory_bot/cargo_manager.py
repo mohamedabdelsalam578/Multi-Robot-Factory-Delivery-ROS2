@@ -26,6 +26,8 @@ class CargoManager(Node):
         self.declare_parameter('config', os.path.join(share, 'config', 'cargo.yaml'))
         with open(self.get_parameter('config').value) as stream:
             self.config = yaml.safe_load(stream)
+        self.declare_parameter('robots', self.config['robots'])
+        self.config['robots'] = list(self.get_parameter('robots').value)
         self.scene = CargoScene(self.config)
         self.truth, self.pending, self.sent = {}, {}, {}
         self.client = self.create_client(SetEntityPose, '/world/'+self.config['world']+'/set_pose')

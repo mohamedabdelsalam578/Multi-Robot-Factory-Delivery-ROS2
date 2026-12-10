@@ -287,10 +287,10 @@ def factory_mesh():
     m.sign((8,10.0,.022),(2.5,.42),7)
     m.sign((13.4,6.65,.022),(2.5,.38),8)
     m.sign((7.5,7.9,.022),(2.7,.4),10)
-    stations={'HOME_1':(1.,1.,0.),'HOME_2':(2.6,1.,0.),'STORES':(1.3,10.8,1.57),
+    stations={'HOME_1':(1.,1.,0.),'HOME_2':(2.6,1.,0.),'HOME_3':(4.2,1.,0.),'STORES':(1.3,10.8,1.57),
               'TOOL_CRIB':(1.6,5.5,3.14),'QC_LAB':(8.,11.7,1.57),
               'ASSEMBLY_A':(14.5,11.5,3.14),'ASSEMBLY_B':(14.6,5.2,-1.57)}
-    ids={'HOME_1':5,'HOME_2':5,'STORES':0,'TOOL_CRIB':1,'QC_LAB':2,'ASSEMBLY_A':3,'ASSEMBLY_B':4}
+    ids={'HOME_1':5,'HOME_2':5,'HOME_3':5,'STORES':0,'TOOL_CRIB':1,'QC_LAB':2,'ASSEMBLY_A':3,'ASSEMBLY_B':4}
     for name,(x,y,yaw) in stations.items():
         border(m,(x-.42,x+.42,y-.40,y+.40),'white',.035,.021)
         m.sign((x,y-.63,.024),(1.45,.24),ids[name])

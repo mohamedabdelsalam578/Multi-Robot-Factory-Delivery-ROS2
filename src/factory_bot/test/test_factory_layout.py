@@ -93,3 +93,19 @@ def test_mapping_sweep_has_robot_clearance():
         for t in np.linspace(0, 1, max(2, int(np.linalg.norm(b-a)/.025))):
             x, y = a+t*(b-a)-1.0  # Gazebo -> map frame
             assert g.passable(*g.world_to_cell(x, y), allow_restricted=True), (a, b, x, y)
+
+
+def test_home_3_is_passable_and_reaches_every_other_station():
+    g = grid()
+    stations = config('stations')['stations']
+    assert 'HOME_3' in stations
+    p = stations['HOME_3']
+    assert g.passable(*g.world_to_cell(p['x'], p['y']))
+    for name, q in stations.items():
+        if name == 'HOME_3':
+            continue
+        start, goal = (p['x'], p['y']), (q['x'], q['y'])
+        allow = g.restricted_access(start, goal)
+        assert plan(g, start, goal, 'astar', allow_restricted=allow).success, name
+        assert plan(g, goal, start, 'astar',
+                    allow_restricted=g.restricted_access(goal, start)).success, name

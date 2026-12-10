@@ -1,4 +1,4 @@
-"""traffic_manager: keeps the two robots from blocking each other (rules in traffic.py).
+"""traffic_manager: keeps the robots from blocking each other (rules in traffic.py).
 
 In:   /robotN/nav_status (pose, navigator state)    /robotN/plan (the route it is following)
       /fleet/state (each robot's job priority and fleet state - optional: without it, robot1 simply
@@ -34,7 +34,7 @@ class TrafficManager(Node):
     def __init__(self):
         super().__init__("traffic_manager")
         share = get_package_share_directory("factory_bot")
-        self.declare_parameter("robots", ["robot1", "robot2"])
+        self.declare_parameter("robots", ["robot1", "robot2", "robot3"])
         self.declare_parameter("map_yaml", os.path.join(share, "maps", "factory_map.yaml"))
         self.declare_parameter("lookahead_m", 2.5)       # m of each route compared
         self.declare_parameter("clearance_m", 0.9)       # routes closer than this = conflict
@@ -118,7 +118,8 @@ class TrafficManager(Node):
         old = self.rules.cmd
         cmds = self.rules.update(views, now)
         placed = [v for v in views.values() if v.pose is not None]
-        apart = math.dist(placed[0].xy, placed[1].xy) if len(placed) == 2 else None
+        apart = (min(math.dist(a.xy, b.xy) for i, a in enumerate(placed) for b in placed[i + 1:])
+                 if len(placed) >= 2 else None)
         if apart is not None and apart < self.closest_m:
             self.closest_m = apart
         for r, c in cmds.items():

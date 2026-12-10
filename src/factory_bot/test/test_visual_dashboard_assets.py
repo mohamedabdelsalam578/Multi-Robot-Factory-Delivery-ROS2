@@ -7,10 +7,10 @@ import xml.etree.ElementTree as ET
 PKG=Path(__file__).resolve().parents[1]
 
 
-def test_premium_runtime_triangle_budget_includes_both_robots_and_workers():
+def test_premium_runtime_triangle_budget_includes_three_robots_and_workers():
     factory=json.loads((PKG/'models/industrial_factory/manifest.json').read_text())['triangles']
     robot=json.loads((PKG/'models/robot_premium/manifest.json').read_text())['triangles']
-    runtime=sum(factory.values())+factory['worker']+robot['robot_blue']+robot['robot_amber']+4*robot['wheel']+2*robot['lidar']
+    runtime=sum(factory.values())+factory['worker']+robot['robot_blue']+2*robot['robot_amber']+6*robot['wheel']+3*robot['lidar']
     assert runtime<100000
     for name,count in factory.items():
         assert count==sum(line.startswith('f ') for line in (PKG/f'models/industrial_factory/meshes/{name}.obj').open())

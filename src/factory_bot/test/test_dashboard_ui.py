@@ -64,3 +64,51 @@ def test_preview_disables_parameter_application(window):
         d=QApplication.activeModalWidget();enabled.append(d.findChild(QPushButton,'apply_navigation').isEnabled());d.accept()
     QTimer.singleShot(30,inspect);w.navigation_dialog()
     assert enabled==[False] and not bridge.requests
+
+
+def test_three_robot_state_routes_and_camera_are_selectable(window):
+    app,w,bridge=window
+    assert w.robotbox.count()==3 and not w.robot_cards['robot3'][0].isHidden()
+    w.select_robot('robot3');assert bridge.cameras[-1]=='robot3'
+    assert w.map.snapshot['values']['/robot3/plan']
+    assert w.metrics['moving'].suffix.text()=='/ 3'
+
+
+def test_two_robot_telemetry_restores_two_cards_camera_choices_and_metrics(window):
+    app,w,bridge=window
+    w.select_robot('robot3')
+    fleet=w.state.snapshot()['values']['/fleet/state'];fleet['robots'].pop('robot3')
+    w.state.update('/fleet/state',fleet);w.refresh()
+    assert w.robotbox.count()==2 and w.robot_cards['robot3'][0].isHidden()
+    assert not w.robot_cards['robot1'][0].isHidden() and not w.robot_cards['robot2'][0].isHidden()
+    assert w.robot_legend['robot3'].isHidden() and w.metrics['moving'].suffix.text()=='/ 2'
+    assert bridge.cameras[-1]=='robot1'
+    w.select_robot('robot2');assert bridge.cameras[-1]=='robot2'
+
+
+def test_green_dashboard_thumbnail_is_distinct_without_an_extra_asset(window):
+    from factory_bot.dashboard import robot_pixmap
+    import numpy as np
+    _,w,_=window
+    def pixels(robot):
+        image=robot_pixmap(w.share,robot).toImage().convertToFormat(17)  # RGBA8888
+        pointer=image.bits();pointer.setsize(image.byteCount())
+        return np.frombuffer(pointer,dtype=np.uint8).reshape(image.height(),image.width(),4).copy()
+    amber,green=pixels('robot2'),pixels('robot3')
+    assert not np.array_equal(amber,green)
+    opaque=green[:,:,3]>240
+    assert green[:,:,1][opaque].mean()>green[:,:,0][opaque].mean()
+
+
+def test_overview_robot_cards_fit_1000px_with_three_and_two_unchanged(window):
+    app,w,bridge=window
+    three=w.pages.widget(0).widget().minimumSizeHint().width()
+    assert three<=1000
+    share=w.share
+    state=DashboardState(('robot1','robot2'));preview(state,share);state.preview=False
+    w2=Dashboard(share,state,Bridge());w2.timer.stop()
+    two=w2.pages.widget(0).widget().minimumSizeHint().width()
+    assert two<=1000 and two<=three
+    assert not w2.robot_cards['robot1'][0].isHidden() and not w2.robot_cards['robot2'][0].isHidden()
+    assert w2.robot_cards['robot3'][0].isHidden()
+    w2.close();app.processEvents()

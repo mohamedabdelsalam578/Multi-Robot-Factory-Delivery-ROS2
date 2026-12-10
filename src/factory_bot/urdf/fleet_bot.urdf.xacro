@@ -15,13 +15,13 @@
   <xacro:property name="base_mass"        value="5.0"/>
   <xacro:property name="wheel_mass"       value="0.4"/>
   <xacro:property name="caster_radius"    value="0.025"/>
-  <xacro:property name="body_rgba" value="${'0.20 0.47 0.96 1' if ns == 'robot1' else '0.94 0.55 0.16 1'}"/>
+  <xacro:property name="body_rgba" value="${'0.20 0.47 0.96 1' if ns == 'robot1' else ('0.22 0.65 0.32 1' if ns == 'robot3' else '0.94 0.55 0.16 1')}"/>
 
   <xacro:arg name="cameras" default="true"/>
   <xacro:arg name="camera_width" default="512"/>
   <xacro:arg name="camera_height" default="288"/>
   <xacro:arg name="camera_rate" default="8.0"/>
-  <xacro:property name="robot_visual" value="${'blue' if ns == 'robot1' else 'amber'}"/>
+  <xacro:property name="robot_visual" value="${'blue' if ns == 'robot1' else ('green' if ns == 'robot3' else 'amber')}"/>
 
   <!-- ===== 2. Mass helpers (physics needs inertia for every moving part) ===== -->
   <xacro:macro name="box_inertia" params="m x y z">
@@ -44,7 +44,10 @@
 
   <link name="base_link">
     <visual>
-      <geometry><mesh filename="package://factory_bot/models/robot_premium/meshes/body_${robot_visual}.obj"/></geometry>
+      <geometry><mesh filename="package://factory_bot/models/robot_premium/meshes/body_${'amber' if robot_visual == 'green' else robot_visual}.obj"/></geometry>
+      <xacro:if value="${robot_visual == 'green'}">
+        <material name="body_green"><color rgba="${body_rgba}"/></material>
+      </xacro:if>
     </visual>
     <collision>
       <geometry><box size="${base_length} ${base_width} ${base_height}"/></geometry>

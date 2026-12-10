@@ -30,8 +30,8 @@ class Client:
         return done(NS(result=NS(successful=not self.reject,reason='rejected for test' if self.reject else '')))
 
 
-def setup():
-    state=DashboardState();clock=[10.]
+def setup(*,robots=('robot1','robot2','robot3')):
+    state=DashboardState(robots);clock=[10.]
     clients={n:Client(keys) for n,keys in TARGETS.items()}
     worker=NavigationSettingsClient(state,clients,lambda name,value:(name,value),lambda:clock[0])
     worker.tick();worker.tick()
@@ -103,3 +103,29 @@ def test_timeout_is_finite_and_never_repeats_the_write():
     assert not actual['applying'] and 'timed out' in actual['error']
     clock[0]+=2;w.tick();w.tick()
     assert all(len(c.writes)==1 for c in clients.values())
+
+
+@pytest.mark.parametrize('robots', [('robot1','robot2'), ('robot1','robot2','robot3')])
+def test_only_configured_navigators_are_required_and_written(robots):
+    state,w,clients,_=setup(robots=robots)
+    if 'robot3' not in robots:clients['/robot3/navigator'].available=False
+    w.apply({'algorithm':'dijkstra','controller':'pid'})
+    for _ in range(3):w.tick()
+    data=state.snapshot()['values'][SETTINGS_TOPIC]
+    expected={'/fleet_manager',*(f'/{r}/navigator' for r in robots)}
+    assert data['ready'] and not data['error'] and set(data['nodes'])==expected
+    assert {n for n,c in clients.items() if c.writes}==expected
+    assert settings_consensus(data['nodes'])=={'algorithm':'dijkstra','controller':'pid'}
+
+
+def test_two_robot_telemetry_removes_absent_third_parameter_target():
+    state,w,clients,clock=setup();clients['/robot3/navigator'].available=False
+    state.update('/fleet/state',{'robots':{'robot1':{},'robot2':{}}})
+    w.tick();w.tick()
+    assert w.ready and '/robot3/navigator' not in w.targets
+    # A configured third robot must still be required when it returns to the fleet.
+    state.update('/fleet/state',{'robots':{'robot1':{},'robot2':{},'robot3':{}}})
+    w.tick()
+    assert not w.ready
+    with pytest.raises(ValueError):w.apply({'algorithm':'bfs','controller':'pid'})
+    assert not any(c.writes for c in clients.values())

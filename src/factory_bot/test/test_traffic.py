@@ -98,6 +98,39 @@ def test_station_busy():
     assert cmd["robot2"]["cmd"] == "aside" and cmd["robot1"]["cmd"] == "go"
 
 
+def test_three_robots_crossing_has_one_right_of_way_order():
+    rules = TrafficRules(hall(), release_s=1.0)
+    views = {"robot1": driving("robot1", 3.0, 8.0),
+             "robot2": driving("robot2", 5.8, 1.0),
+             "robot3": RobotView("robot3", (4.4, .6, math.pi/2), True,
+                                 [(4.4, y) for y in np.arange(.6, 3.7, RES)])}
+    order = right_of_way_order(views)
+    assert order == ["robot1", "robot2", "robot3"]
+    # Each pair crosses within the lookahead: all three participate in arbitration.
+    for i, a in enumerate(order):
+        for b in order[i+1:]:
+            pair = TrafficRules(hall()).update({a: views[a], b: views[b]}, now=0.)
+            assert pair[a]['cmd'] == 'go'
+            assert pair[b]['cmd'] == 'wait' and pair[b]['because'] == a
+    for names in [order, list(reversed(order)), ['robot2', 'robot3', 'robot1']]:
+        commands = TrafficRules(hall()).update({n: views[n] for n in names}, now=0.)
+        assert {n: c['cmd'] for n, c in commands.items()} == {
+            'robot1': 'go', 'robot2': 'wait', 'robot3': 'wait'}
+        assert commands['robot2']['because'] == commands['robot3']['because'] == 'robot1'
+        # Every wait edge strictly increases priority; no cycles of any length.
+        assert all(order.index(c['because']) < order.index(n)
+                   for n, c in commands.items() if c['cmd'] == 'wait')
+    rules.update(views, now=0.)
+    views['robot1'] = standing('robot1', 8.5, y=3.0)
+    assert rules.update(views, now=.5)['robot2']['cmd'] == 'wait'
+    commands = rules.update(views, now=1.6)
+    assert commands['robot2']['cmd'] == 'go'
+    assert commands['robot3']['cmd'] == 'wait' and commands['robot3']['because'] == 'robot2'
+    views['robot2'] = standing('robot2', 1.0, y=3.0)
+    assert rules.update(views, now=2.)['robot3']['cmd'] == 'wait'
+    assert rules.update(views, now=3.1)['robot3']['cmd'] == 'go'
+
+
 def test_aside_spot_never_needs_driving_through_the_other_robot():
     # a 1 m wide dead-end corridor (x from 0 to 6) opening into a big room on the right
     occ = np.zeros((100, 200), dtype=bool)
