@@ -29,3 +29,34 @@ class Route:
                 yaw = math.atan2(b[1] - a[1], b[0] - a[0]) + (0.0 if forward else math.pi)
                 return (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, yaw)
             s -= length                         # not on this piece: move to the next one
+
+
+def mirrored_progress(progress, route):
+    """Progress that keeps the same pose but travels the opposite way on the cycle."""
+    period = 2.0 * route.total
+    if period == 0.0 or route.speed == 0.0:
+        return progress
+    cycle = (route.speed * progress) % period
+    mirrored = (period - cycle) % period
+    return progress + (mirrored - cycle) / route.speed
+
+
+def reverse_after_patience(progress, route, patience, waited):
+    """If patience > 0 and waited longer than patience, mirror progress; else unchanged.
+
+    Returns (new_progress, did_turn).
+    """
+    if patience <= 0.0 or waited <= patience:
+        return progress, False
+    return mirrored_progress(progress, route), True
+
+
+def retreat_step_allowed(current, next_xy, robots, give_way):
+    """While retreating: allow next_xy if it is not closer to any robot still in give_way of next_xy."""
+    cx, cy = current
+    nx, ny = next_xy
+    for rx, ry in robots:
+        d_next = math.hypot(rx - nx, ry - ny)
+        if d_next < give_way and d_next < math.hypot(rx - cx, ry - cy):
+            return False
+    return True

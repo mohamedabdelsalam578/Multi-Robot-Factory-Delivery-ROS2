@@ -53,6 +53,7 @@ def launch_setup(context, *args, **kwargs):
     camera_settings = {n: LaunchConfiguration(n).perform(context)
                        for n in ('cameras', 'camera_width', 'camera_height', 'camera_rate')}
     movers_on = LaunchConfiguration("movers").perform(context) == "true"
+    mover_patience = float(LaunchConfiguration("mover_patience").perform(context))
     gui_on = LaunchConfiguration("gui").perform(context) == "true"            # NEW (8)
     world = os.path.join(share, "worlds", "factory.sdf")
 
@@ -76,7 +77,8 @@ def launch_setup(context, *args, **kwargs):
                   arguments=bridge_args, parameters=[{"use_sim_time": True}])
 
     mover = Node(package="factory_bot", executable="obstacle_mover", output="screen",
-                 parameters=[{"use_sim_time": True, "enabled": movers_on, "robots": robots}])
+                 parameters=[{"use_sim_time": True, "enabled": movers_on, "robots": robots,
+                              "patience": mover_patience}])
 
     cargo = Node(package="factory_bot", executable="cargo_manager", output="screen",
                  parameters=[{"use_sim_time": True, "robots": robots}])
@@ -101,6 +103,8 @@ def generate_launch_description():
                               description="comma-separated robot names"),
         DeclareLaunchArgument("movers", default_value="true",
                               description="move the forklift and worker (false for mapping)"),
+        DeclareLaunchArgument("mover_patience", default_value="0.0",
+                              description="seconds a mover waits before turning round (0 = forever)"),
         DeclareLaunchArgument("gui", default_value="true",                  # NEW (8)
                               description="show the Gazebo window (false = faster)"),
         DeclareLaunchArgument("cameras", default_value="true", description="enable per-robot first-person RGB cameras"),

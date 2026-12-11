@@ -7,7 +7,7 @@ turned, so odometry and ICP would suddenly be wrong). Real drivers and workers s
 so these do too: a mover holds still while any robot (true Gazebo position) is within its
 give_way distance of where it is about to step, and continues when the robot has moved away.
 
-Parameters: enabled (bool), robots (list), config (path)
+Parameters: enabled (bool), robots (list), config (path), patience (float, seconds; 0 = wait forever)
 Subscribes: /fleet/obstacle_event  {"model": "pallet_1", "place": "main_aisle" | "left_aisle" | "parked"}
                                    {"model": "movers", "place": "on" | "off"}
             /robotN/ground_truth   (only to give way - this is the simulated world, not the robot's brain)
@@ -28,7 +28,7 @@ from ros_gz_interfaces.msg import Entity
 from ros_gz_interfaces.srv import SetEntityPose
 from std_msgs.msg import String
 
-from factory_bot.routes import Route
+from factory_bot.routes import Route, reverse_after_patience, retreat_step_allowed
 from factory_bot.pallet_placement import PlacementPolicy
 from factory_bot.pallet_control import PalletControl
 
@@ -40,11 +40,14 @@ class ObstacleMover(Node):
         self.declare_parameter("enabled", True)
         self.declare_parameter("robots", ["robot1", "robot2", "robot3"])
         self.declare_parameter("config", os.path.join(share, "config", "obstacles.yaml"))
+        self.declare_parameter("patience", 0.0)
         with open(self.get_parameter("config").value) as f:
             cfg = yaml.safe_load(f)
         self.dt = 1.0 / float(cfg.get("rate_hz", 5.0))
+        self.patience = float(self.get_parameter("patience").value)
         self.movers = {name: {"route": Route(m["route"], m["speed"]), "z": m["z"], "parked": m["parked"],
-                              "give_way": m.get("give_way", 1.0), "progress": 0.0, "waiting": False}
+                              "give_way": m.get("give_way", 1.0), "progress": 0.0, "waiting": False,
+                              "wait_started": None, "retreating": False}
                        for name, m in cfg["movers"].items()}
         self.placeable = cfg.get("placeable", {})
         self.active = bool(self.get_parameter("enabled").value)
@@ -136,17 +139,38 @@ class ObstacleMover(Node):
     def tick(self):
         if not self.active:
             return
+        now = self.get_clock().now().nanoseconds * 1e-9
         for name, m in self.movers.items():
+            cur_x, cur_y, _ = m["route"].at(m["progress"])
             x, y, yaw = m["route"].at(m["progress"] + self.dt)            # where it wants to step next
             blocker = self.robot_near(x, y, m["give_way"])
-            if blocker:                                                   # a robot is there: hold still
+            if m["retreating"] and blocker and retreat_step_allowed(
+                    (cur_x, cur_y), (x, y), self.robot_xy.values(), m["give_way"]):
+                m["wait_started"] = None                                  # moving away, not waiting
+                m["progress"] += self.dt
+                self.set_pose(name, x, y, m["z"], yaw)
+                continue
+            if blocker:                                                   # hold still (or retreat refused)
                 if not m["waiting"]:
                     self.get_logger().info(f"{name} stops for {blocker}")
+                    m["wait_started"] = now
+                elif m["wait_started"] is None:
+                    m["wait_started"] = now
                 m["waiting"] = True
+                waited = now - m["wait_started"]
+                m["progress"], turned = reverse_after_patience(
+                    m["progress"], m["route"], self.patience, waited)
+                if turned:
+                    self.get_logger().info(
+                        f"{name} turns round (waited {waited:.0f} s for {blocker})")
+                    m["wait_started"] = now
+                    m["retreating"] = True
                 continue
             if m["waiting"]:
                 self.get_logger().info(f"{name} moves on")
             m["waiting"] = False
+            m["wait_started"] = None
+            m["retreating"] = False
             m["progress"] += self.dt
             self.set_pose(name, x, y, m["z"], yaw)
 

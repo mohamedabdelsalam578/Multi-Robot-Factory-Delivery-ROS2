@@ -23,7 +23,9 @@ def launch_setup(context, *args, **kwargs):
     fleet_delay = 2.0 + 6.0 * max(len(robots) - 1, 0) + 7.0
     return [
         include("fleet_sim.launch.py", {
-            name: LaunchConfiguration(name) for name in ("gui", "movers", "robots", "cameras", "camera_width", "camera_height", "camera_rate")}),
+            name: LaunchConfiguration(name) for name in (
+                "gui", "movers", "mover_patience", "robots", "cameras",
+                "camera_width", "camera_height", "camera_rate")}),
         Node(package="factory_bot", executable="dashboard", output="screen",
              arguments=["--robots", LaunchConfiguration("robots")],
              parameters=[{"use_sim_time": True}],
@@ -48,6 +50,7 @@ def generate_launch_description():
         DeclareLaunchArgument("gui", default_value="true"),
         DeclareLaunchArgument("rviz", default_value="false"),
         DeclareLaunchArgument("movers", default_value="true"),
+        DeclareLaunchArgument("mover_patience", default_value="0.0"),
         DeclareLaunchArgument("robots", default_value="robot1,robot2,robot3"),
         DeclareLaunchArgument("map", default_value=os.path.join(share, "maps", "factory_map.yaml"),
                               description="Saved map YAML shared by all navigation components"),
