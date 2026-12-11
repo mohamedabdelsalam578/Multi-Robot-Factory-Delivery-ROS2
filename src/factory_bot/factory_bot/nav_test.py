@@ -15,6 +15,9 @@ from std_msgs.msg import String
 COLUMNS = ["robot", "name", "algorithm", "controller", "result", "plan_ms", "expanded", "path_m", "travel_s",
            "driven_m", "goal_error_m", "heading_error_deg", "cross_track_mean_m", "cross_track_max_m",
                      "min_front_m", "blocked_count", "replans", "replan_ms", "reason"]
+# Optional extras (written when present on the goal); default column set above stays the contract
+# for readers that only expect COLUMNS. Tour merges may copy planner_used for A* fallback counts.
+OPTIONAL = ["planner_used", "plan_note"]
 
 
 class NavTest(Node):
@@ -27,9 +30,11 @@ class NavTest(Node):
         # simulated seconds per goal: longer than the navigator's 240 s planner-free limit, so a leg
         # that runs out of time records the navigator's own result rather than the previous leg's
         self.declare_parameter("goal_timeout", 270.0)
+        self.declare_parameter("output", "")  # empty -> ~/factory_ws/results/gazebo_nav.csv
         get = lambda n: self.get_parameter(n).value                  # noqa: E731
         self.robot, self.controller, self.algorithm = get("robot"), get("controller"), get("algorithm")
         self.tour, self.timeout = list(get("tour")), get("goal_timeout")
+        self.output = get("output") or os.path.expanduser("~/factory_ws/results/gazebo_nav.csv")
         self.status = None                    # latest status from the navigator
         self.next_goal, self.waiting_for, self.sent_at, self.seen_seq = 0, None, 0.0, 0
         self.rows, self.finished = [], False
@@ -66,9 +71,20 @@ class NavTest(Node):
         done = (goal.get("seq", 0) > self.seen_seq and goal.get("name") == self.waiting_for
                 and self.status["state"] in ("ARRIVED", "FAILED"))
         if done or self.now() - self.sent_at > self.timeout:
-            row = {k: goal.get(k) for k in COLUMNS}
-            row.update(robot=self.robot, name=self.waiting_for, algorithm=goal.get("algorithm") or self.algorithm,
-                       controller=self.controller, result=self.status["state"] if done else "TIMEOUT")
+            if done:
+                row = {k: goal.get(k) for k in COLUMNS}
+                for k in OPTIONAL:
+                    if k in goal:
+                        row[k] = goal.get(k)
+                row.update(robot=self.robot, name=self.waiting_for,
+                           algorithm=goal.get("algorithm") or self.algorithm,
+                           controller=self.controller, result=self.status["state"])
+            else:
+                # nav_test timeout: do NOT copy the previous goal's metrics (docstring warning).
+                row = {k: None for k in COLUMNS}
+                row.update(robot=self.robot, name=self.waiting_for, algorithm=self.algorithm,
+                           controller=self.controller, result="TIMEOUT",
+                           reason="nav_test timeout")
             self.rows.append(row)
             self.get_logger().info(f"  {row['result']}: {row['travel_s']} s, goal error {row['goal_error_m']} m, "
                                    f"cross-track mean {row['cross_track_mean_m']} m")
@@ -83,12 +99,23 @@ class NavTest(Node):
                   f"{r['goal_error_m'] or 0:9.3f} {r['heading_error_deg'] or 0:9.1f} "
                                    f"{r['cross_track_mean_m'] or 0:11.3f} {r['cross_track_max_m'] or 0:10.3f} {r['blocked_count'] or 0:8d} "
                   f"{r['replans'] or 0:8d}")
-        out = os.path.expanduser("~/factory_ws/results/gazebo_nav.csv")
-        os.makedirs(os.path.dirname(out), exist_ok=True)
-        new = not os.path.exists(out)
+        out = self.output
+        os.makedirs(os.path.dirname(os.path.abspath(out)) or ".", exist_ok=True)
+        # Assignment 1 files keep their existing header; never append wider rows under it.
+        # OPTIONAL columns are added only when creating a new file.
+        exists = os.path.exists(out) and os.path.getsize(out) > 0
+        if exists:
+            with open(out, newline="") as f:
+                fields = next(csv.reader(f), list(COLUMNS))
+            if not fields:
+                fields = list(COLUMNS)
+        else:
+            fields = list(COLUMNS)
+            if any(k in r for r in self.rows for k in OPTIONAL):
+                fields = fields + [k for k in OPTIONAL if k not in fields]
         with open(out, "a", newline="") as f:
-            writer = csv.DictWriter(f, fieldnames=COLUMNS)
-            if new:
+            writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+            if not exists:
                 writer.writeheader()
             writer.writerows(self.rows)
         print(f"\nappended {len(self.rows)} rows to {out}  - press Ctrl+C", flush=True)

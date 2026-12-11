@@ -58,6 +58,8 @@ setup(
             "train_navigation = factory_bot.train_navigation:main",
             "benchmark_navigation = factory_bot.benchmark_navigation:main",
             "nav_test = factory_bot.nav_test:main",
+            "fleet_trial = factory_bot.fleet_trial:main",
+            "compare = factory_bot.compare:main",
             "fleet_manager = factory_bot.fleet_manager:main",
             "peer = factory_bot.peer:main",
             "send_job = factory_bot.send_job:main",
