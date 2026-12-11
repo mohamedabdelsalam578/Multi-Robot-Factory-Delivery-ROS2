@@ -315,21 +315,24 @@ class MaplessFollower:
     the policy decides every CONTROL_PERIOD (0.1 s, as in training) and its command is held in
     between, re-scaled to the current speed limit."""
 
-    def __init__(self, mode, settings):
+    def __init__(self, mode, settings, capture=None):
         if mode not in POLICIES:
             raise ValueError(f'unknown navigation policy {mode!r}: use {", ".join(POLICY_MODES)}')
         self.mode = mode
         self.speed = float(settings.get('speed', env.FLEET_SPEED))
         self.max_w = float(settings.get('max_w', env.FLEET_TURN))
         self.goal_tolerance = float(settings.get('goal_tolerance', env.GOAL_TOLERANCE))
+        self.capture = float(settings.get('capture', 0.) if capture is None else capture)
         self.policy = POLICIES[mode]()
         self.goal = None
         self.action, self.decided_at = None, -math.inf
+        self.decisions = self.capture_steps = 0
         self.path = []                         # straight line to the goal, for /plan and metrics
 
     def set_goal(self, start, goal):
         self.goal = (float(goal[0]), float(goal[1]))
         self.action, self.decided_at = None, -math.inf
+        self.decisions = self.capture_steps = 0
         if hasattr(self.policy, 'reset'):         # the hybrid's stall history and counts are per goal
             self.policy.reset()
         steps = max(2, int(math.dist(start[:2], goal) / 0.1) + 1)
@@ -340,22 +343,32 @@ class MaplessFollower:
         dx, dy = self.goal[0] - pose[0], self.goal[1] - pose[1]
         distance = math.hypot(dx, dy)
         bearing = math.atan2(math.sin(math.atan2(dy, dx) - pose[2]), math.cos(math.atan2(dy, dx) - pose[2]))
-        return env.observation(beams, distance, bearing, velocity[0], velocity[1]), distance
+        return env.observation(beams, distance, bearing, velocity[0], velocity[1]), distance, bearing
 
     def step(self, pose, beams, velocity, now, speed_limit=None):
         """-> (v, w, done). beams: the 24 fused lidar/zone beams; velocity: measured (v, w)."""
-        obs, distance = self.observe(pose, beams, velocity)
+        obs, distance, bearing = self.observe(pose, beams, velocity)
         if distance <= self.goal_tolerance:
             return 0., 0., True
         if self.action is None or now - self.decided_at >= env.CONTROL_PERIOD - 1e-6 or now < self.decided_at:
             action = (self.policy.act(obs, (pose[0], pose[1])) if getattr(self.policy, 'uses_position', False)
                       else self.policy.act(obs))
             self.action = np.asarray(action, dtype=float).reshape(2)
+            self.decisions += 1
+            if self.capture > 0 and distance < self.capture:
+                self.action = env.capture_action(bearing)
+                self.capture_steps += 1
             self.decided_at = now
         speed = self.speed if speed_limit is None else min(self.speed, speed_limit)
         v, w = env.scale_action(self.action, distance, speed, self.max_w)
         return float(v[0]), float(w[0]), False
 
     def stats(self):
-        """The hybrid's hand-overs and learned share for this goal; None for the other modes."""
-        return self.policy.stats() if hasattr(self.policy, 'stats') else None
+        """Hybrid hand-overs / learned share; capture_fraction when capture is on. Plain modes with
+        capture return only capture_fraction (no invented handovers / learned_fraction)."""
+        out = self.policy.stats() if hasattr(self.policy, 'stats') else None
+        if self.capture > 0 and self.decisions:
+            base = dict(out) if out else {}
+            base['capture_fraction'] = round(self.capture_steps / self.decisions, 3)
+            return base
+        return out

@@ -51,6 +51,11 @@ typedef struct {
 
 typedef struct { int reached, collision, zone, terminated, truncated; } NavOutcome;
 
+/* Optional Double DQN options. NULL means today: huber=1. */
+typedef struct {
+    double huber;            /* Huber delta (1 = today). Must be finite and > 0. */
+} NavTrainConfig;
+
 /* Number of floats in a packed network with `outputs` outputs. */
 int nav_parameter_count(int outputs);
 void nav_forward(const NavNetwork *net, const float *states, int count, float *out);
@@ -76,8 +81,10 @@ double nav_pso_cost(const float *observation, double forward, double turn);
 void nav_pso(NavRandom *random, const float *observation, double *action);
 
 /* Learners on 16 parallel training-arena episodes for `steps` transitions. Weights are written to
- * the caller's buffers. Return 0 on success, -1 when memory runs out. */
-int nav_train_double_dqn(const NavArenas *arenas, long steps, uint64_t seed, float *q_weights);
+ * the caller's buffers. `config` may be NULL (today's huber=1). Return 0 on success, -1 on OOM,
+ * -2 on invalid config (huber not finite or <= 0). */
+int nav_train_double_dqn(const NavArenas *arenas, long steps, uint64_t seed, float *q_weights,
+                         const NavTrainConfig *config);
 int nav_train_ppo(const NavArenas *arenas, long steps, uint64_t seed, float *actor_weights, float *log_std,
                   float *critic_weights);
 

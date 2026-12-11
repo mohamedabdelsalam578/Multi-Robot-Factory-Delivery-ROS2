@@ -84,6 +84,13 @@ def decode(obs):
             obs[:, N_BEAMS + 3] * V_MAX, obs[:, N_BEAMS + 4] * W_MAX)
 
 
+def capture_action(bearing):
+    """Goal-capture rule: turn to face the goal; creep forward only when roughly aligned."""
+    turn = float(np.clip(2. * bearing / W_MAX, -1., 1.))
+    forward = float(math.cos(bearing)) if abs(bearing) < 0.6 else 0.
+    return np.array([forward, turn], dtype=float)
+
+
 # ------------------------------------------------------------------ geometry (vectorised)
 
 def cast(ox, oy, heading, segments, segment_mask, circles, circle_mask, angles=RAY_ANGLES):
@@ -302,7 +309,8 @@ def evaluation_episodes(seeds, per_arena=20):
     return out
 
 
-def evaluate(policy, seeds=arenas.VALIDATION_SEEDS, per_arena=20, record=False, noise=0., delay=0, seed=0):
+def evaluate(policy, seeds=arenas.VALIDATION_SEEDS, per_arena=20, record=False, noise=0., delay=0, seed=0,
+             capture=0., near_goal=False):
     """Run a policy (observations (N, 29) -> normalised actions (N, 2)) on fixed held-out episodes.
     Returns counts of reached / collisions (zone collisions separately) / timeouts and the mean time
     of the successful episodes; with record=True also every trajectory.
@@ -312,7 +320,10 @@ def evaluate(policy, seeds=arenas.VALIDATION_SEEDS, per_arena=20, record=False, 
     made by its learned half counted, over the running episodes only.
     Lab 9's disturbed run: `noise` adds Gaussian noise of that standard deviation to every
     observation number and `delay` hands the policy the observation from that many steps earlier;
-    positions given to a hybrid stay current, as in the lab."""
+    positions given to a hybrid stay current, as in the lab.
+    `capture` (metres, 0 = off) replaces the policy action near the goal; counted separately as
+    `capture_fraction` and does not invent learned/hand-over keys for plain policies.
+    `near_goal=True` adds `near_goal_timeouts` (timeouts ending within SLOW_RADIUS)."""
     episodes = evaluation_episodes(seeds, per_arena)
     env = ArenaEpisodes(len(episodes), 0, seeds)
     for i, (a, k, heading, phases) in enumerate(episodes):
@@ -323,6 +334,7 @@ def evaluate(policy, seeds=arenas.VALIDATION_SEEDS, per_arena=20, record=False, 
     tracks = [[tuple(env.pose[i, :2])] for i in range(len(episodes))] if record else None
     uses_position = getattr(policy, 'uses_position', False)
     learned_steps, decisions, handovers = np.zeros(len(episodes)), np.zeros(len(episodes)), np.zeros(len(episodes))
+    capture_steps, step_counts = np.zeros(len(episodes)), np.zeros(len(episodes))
     rng = np.random.default_rng(seed)
     obs = env.observation()
     history = [obs] * (delay + 1)
@@ -330,6 +342,13 @@ def evaluate(policy, seeds=arenas.VALIDATION_SEEDS, per_arena=20, record=False, 
         seen = history[0] + (rng.normal(0., noise, obs.shape).astype(np.float32) if noise else 0.)
         actions = policy(seen, env.pose[:, :2].copy()) if uses_position else policy(seen)
         actions = np.asarray(actions, dtype=float).reshape(-1, 2)
+        if capture > 0:
+            distance, bearing = env.goal_relative()
+            take = distance < capture
+            for i in np.flatnonzero(take):
+                actions[i] = capture_action(float(bearing[i]))
+            capture_steps[running & take] += 1
+        step_counts[running] += 1
         if hasattr(policy, 'last_learned'):
             learned_steps[running] += policy.last_learned[running]
             handovers[running] += policy.last_handover[running]
@@ -354,8 +373,13 @@ def evaluate(policy, seeds=arenas.VALIDATION_SEEDS, per_arena=20, record=False, 
                   timeouts=int((outcome == 'timeout').sum()),
                   reached_blocked=int((reached & blocked).sum()), reached_open=int((reached & ~blocked).sum()),
                   mean_time_s=float(time_s[reached].mean()) if reached.any() else None)
+    if near_goal:
+        final_d, _ = env.goal_relative()
+        result['near_goal_timeouts'] = int(((outcome == 'timeout') & (final_d < SLOW_RADIUS)).sum())
     if decisions.any():
         result.update(handovers=int(handovers.sum()), learned_fraction=float(learned_steps.sum() / decisions.sum()))
+    if capture > 0:
+        result['capture_fraction'] = float(capture_steps.sum() / max(1., step_counts.sum()))
     if record:
         result['tracks'], result['outcomes'], result['episodes_list'] = tracks, outcome.tolist(), episodes
     return result

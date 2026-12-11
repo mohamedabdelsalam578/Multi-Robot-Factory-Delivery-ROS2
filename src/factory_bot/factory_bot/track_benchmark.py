@@ -96,11 +96,12 @@ def zone_cells(grid, zones, allow):
     return mask
 
 
-def run_mapless(grid, zones, mode, settings, start, goal, allow, noise=0.0, seed=1, dt=0.05):
+def run_mapless(grid, zones, mode, settings, start, goal, allow, noise=0.0, seed=1, dt=0.05,
+                capture=None):
     """A planner-free mode driven like the navigator drives it (drive_mapless), the map standing in
     for the lidar. Returns the metrics and the trajectory."""
     rng = np.random.default_rng(seed)
-    follower = MaplessFollower(mode, settings)
+    follower = MaplessFollower(mode, settings, capture=capture)
     follower.set_goal(start, goal)
     rects = [rect for rect, rule in zones if rule == "forbidden" or not allow]
     banned = zone_cells(grid, zones, allow)

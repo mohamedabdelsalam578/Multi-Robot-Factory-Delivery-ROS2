@@ -29,8 +29,12 @@ static void reset_all(const NavArenas *arenas, NavEpisode *episodes, float *stat
 
 /* ------------------------------------------------------------------ Double DQN */
 
-int nav_train_double_dqn(const NavArenas *arenas, long steps, uint64_t seed, float *q_weights)
+int nav_train_double_dqn(const NavArenas *arenas, long steps, uint64_t seed, float *q_weights,
+                         const NavTrainConfig *config)
 {
+    const double huber = config ? config->huber : 1.0;
+    if (!(huber > 0.0) || !isfinite(huber))
+        return -2;
     const long capacity = 200000;
     const int batch = 64, gradient_steps = N / 4, learning_starts = 5000, target_calls = 1000 / N;
     const double gamma = .99, rate = 3e-4, adam_eps = 1e-8, max_norm = 10.0;
@@ -105,7 +109,7 @@ int nav_train_double_dqn(const NavArenas *arenas, long steps, uint64_t seed, flo
                     /* Double DQN: the online network picks the next action, the target scores it. */
                     double y = rewards[k] + (terminal[k] ? 0.0 : gamma * q_target[argmax(q_next, A)]);
                     double error = q[actions[k]] - y;
-                    error = error > 1.0 ? 1.0 : (error < -1.0 ? -1.0 : error);   /* Huber loss */
+                    error = error > huber ? huber : (error < -huber ? -huber : error);   /* Huber loss */
                     d_out[actions[k]] = (float)(error / batch);
                     nav_backward_one(&online, s, &cache, d_out, grad);
                 }

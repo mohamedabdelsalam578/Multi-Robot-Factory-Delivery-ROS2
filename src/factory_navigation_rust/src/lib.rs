@@ -27,6 +27,11 @@ pub struct NavNetwork {
     b3: *const f32,
 }
 
+#[repr(C)]
+pub struct NavTrainConfig {
+    huber: f64,
+}
+
 #[no_mangle]
 pub extern "C" fn nav_parameter_count(outputs: c_int) -> c_int {
     parameter_count(outputs as usize) as c_int
@@ -139,12 +144,18 @@ pub unsafe extern "C" fn nav_pso(random: *mut Random, observation: *const f32, a
 
 /// # Safety
 /// `arenas` must be valid and `q_weights` must have room for nav_parameter_count(6) floats.
+/// `config` may be null (today's huber=1).
 #[no_mangle]
 pub unsafe extern "C" fn nav_train_double_dqn(arenas: *const NavArenas, steps: c_long, seed: u64,
-                                              q_weights: *mut f32) -> c_int {
-    let q = train::double_dqn(&*arenas, steps as usize, seed);
-    slice::from_raw_parts_mut(q_weights, q.len()).copy_from_slice(&q);
-    0
+                                              q_weights: *mut f32, config: *const NavTrainConfig) -> c_int {
+    let huber = if config.is_null() { None } else { Some((*config).huber) };
+    match train::double_dqn(&*arenas, steps as usize, seed, huber) {
+        Ok(q) => {
+            slice::from_raw_parts_mut(q_weights, q.len()).copy_from_slice(&q);
+            0
+        }
+        Err(code) => code,
+    }
 }
 
 /// # Safety

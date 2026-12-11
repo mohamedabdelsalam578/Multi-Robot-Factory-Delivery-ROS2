@@ -4,9 +4,13 @@ networks, the particle swarm and the learners.
 Two libraries export the same C ABI: factory_navigation_c (C) and factory_navigation_rust (Rust).
 Every class and function takes backend='c' or backend='rust'. Arenas come from
 navigation_arenas.packed(), so all three backends simulate exactly the same worlds."""
+import argparse
 import ctypes as ct
 from functools import lru_cache
+import math
+import os
 from pathlib import Path
+import sys
 import time
 
 import numpy as np
@@ -46,15 +50,58 @@ class Outcome(ct.Structure):
     _fields_ = [(name, ct.c_int) for name in ('reached', 'collision', 'zone', 'terminated', 'truncated')]
 
 
+class TrainConfig(ct.Structure):
+    _fields_ = [('huber', ct.c_double)]
+
+
 BACKENDS = {'c': 'factory_navigation_c', 'rust': 'factory_navigation_rust'}
+ENV_LIBS = {'c': 'FACTORY_NAVIGATION_C_LIB', 'rust': 'FACTORY_NAVIGATION_RUST_LIB'}
+
+
+def _candidate_libraries(backend):
+    package = BACKENDS[backend]
+    suffixes = ('dylib', 'so') if sys.platform == 'darwin' else ('so', 'dylib')
+    names = tuple(f'lib{package}.{suffix}' for suffix in suffixes)
+    env = os.environ.get(ENV_LIBS[backend])
+    if env:
+        yield Path(env)
+    root = Path(__file__).resolve().parents[2] / package / 'build'
+    for name in names:
+        yield root / name
+    try:
+        from ament_index_python.packages import get_package_prefix
+        prefix = Path(get_package_prefix(package)) / 'lib'
+        for name in names:
+            yield prefix / name
+    except (ImportError, LookupError):
+        return
 
 
 @lru_cache(maxsize=2)
 def library(backend='c'):
-    from ament_index_python.packages import get_package_prefix
-
-    package = BACKENDS[backend]
-    lib = ct.CDLL(str(Path(get_package_prefix(package)) / 'lib' / f'lib{package}.so'))
+    env_key = ENV_LIBS[backend]
+    env = os.environ.get(env_key)
+    if env:
+        path = Path(env)
+        if not path.is_file():
+            raise FileNotFoundError(f'{env_key}={path} does not exist')
+        lib = ct.CDLL(str(path))
+    else:
+        searched, errors = [], []
+        for path in _candidate_libraries(backend):
+            searched.append(str(path))
+            if not path.is_file():
+                continue
+            try:
+                lib = ct.CDLL(str(path))
+                break
+            except OSError as error:
+                errors.append(f'{path}: {error}')
+        else:
+            hint = (f'Build {BACKENDS[backend]} or set {env_key}. Searched: ' + ', '.join(searched))
+            if errors:
+                raise OSError('Could not load native navigation library: ' + '; '.join(errors) + '. ' + hint)
+            raise FileNotFoundError('Native navigation library not found. ' + hint)
     arena_p, episode_p = ct.POINTER(Arenas), ct.POINTER(Episode)
     signatures = {
         'nav_parameter_count': (ct.c_int, [ct.c_int]),
@@ -69,7 +116,8 @@ def library(backend='c'):
         'nav_step': (ct.c_double, [arena_p, episode_p, ct.c_double, ct.c_double, ct.POINTER(Outcome)]),
         'nav_pso_cost': (ct.c_double, [FLOATS, ct.c_double, ct.c_double]),
         'nav_pso': (None, [ct.POINTER(Random), FLOATS, DOUBLES]),
-        'nav_train_double_dqn': (ct.c_int, [arena_p, ct.c_long, ct.c_uint64, FLOATS]),
+        'nav_train_double_dqn': (ct.c_int, [arena_p, ct.c_long, ct.c_uint64, FLOATS,
+                                            ct.POINTER(TrainConfig)]),
         'nav_train_ppo': (ct.c_int, [arena_p, ct.c_long, ct.c_uint64, FLOATS, FLOATS, FLOATS]),
         'nav_train_qlearning': (ct.c_int, [ct.POINTER(ct.c_uint8), FLOATS, ct.POINTER(ct.c_uint8),
                                            ct.c_int, ct.c_int, ct.c_int, ct.c_int,
@@ -115,12 +163,20 @@ def unpack(packed, outputs):
     return out
 
 
+def check_huber(huber):
+    """Reject non-finite or non-positive Huber deltas; never silently replace them."""
+    value = float(huber)
+    if not math.isfinite(value) or value <= 0.0:
+        raise ValueError(f'huber must be finite and > 0, got {huber!r}')
+    return value
+
+
 class NativeNetwork:
     """A 29-64-64-n policy network evaluated in C or Rust. kind 'double_dqn': six Q-values, act()
     takes the best course action; kind 'ppo': two action means, act() clips them to [-1, 1]
     (PPO's deterministic action). log_std and the critic are kept for completeness."""
 
-    def __init__(self, arrays, activation, kind, log_std=None, critic=None, backend='c'):
+    def __init__(self, arrays, activation, kind, log_std=None, critic=None, backend='c', meta=None):
         self.backend, self.kind = backend, kind
         outputs = len(DQN_ACTIONS) if kind == 'double_dqn' else 2
         self.arrays = {name: np.ascontiguousarray(arrays[name], dtype=np.float32) for name in NAMES}
@@ -130,6 +186,7 @@ class NativeNetwork:
         self.outputs_count, self.activation = outputs, int(activation)
         self.log_std = None if log_std is None else np.asarray(log_std, dtype=np.float32)
         self.critic = critic
+        self.meta = dict(meta or {})
         self.struct = Network(outputs, self.activation, *(self.arrays[name].ctypes.data_as(FLOATS) for name in NAMES))
 
     def outputs(self, obs):
@@ -145,18 +202,27 @@ class NativeNetwork:
             return DQN_ACTIONS[out.argmax(axis=1)]
         return np.clip(out.astype(float), -1., 1.)
 
-    def save(self, path):
-        extra = {'c_' + name: array for name, array in (self.critic or {}).items()}
+    def save(self, path, **extra):
+        payload = {**self.arrays}
+        if self.critic:
+            payload.update({'c_' + name: array for name, array in self.critic.items()})
         if self.log_std is not None:
-            extra['log_std'] = self.log_std
-        np.savez(path, **self.arrays, **extra, activation=self.activation, kind=self.kind)
+            payload['log_std'] = self.log_std
+        meta = {'activation': self.activation, 'kind': self.kind}
+        meta.update(self.meta)
+        meta.update(extra)
+        for key, value in meta.items():
+            payload[key] = np.asarray(value)
+        np.savez(path, **payload)
 
     @classmethod
     def load(cls, path, backend='c'):
         with np.load(path, allow_pickle=False) as data:
             critic = {name: data['c_' + name] for name in NAMES if 'c_' + name in data}
+            meta = {k: data[k].item() if getattr(data[k], 'shape', ()) == () else data[k]
+                    for k in ('version', 'seed', 'steps', 'huber') if k in data}
             return cls({name: data[name] for name in NAMES}, int(data['activation']), str(data['kind']),
-                       data['log_std'] if 'log_std' in data else None, critic or None, backend)
+                       data['log_std'] if 'log_std' in data else None, critic or None, backend, meta=meta)
 
     @classmethod
     def from_sb3(cls, model, backend='c'):
@@ -220,22 +286,33 @@ def episode_step(seeds, arena, pose, goal, velocity, phases, steps, action, back
     return before, after, reward, flags, state
 
 
-def train(algorithm, steps, seed, backend='c'):
+def train(algorithm, steps, seed, backend='c', huber=1.0):
     """Train 'double_dqn' or 'ppo' in C or Rust on the training arenas. Returns
-    (NativeNetwork, seconds)."""
+    (NativeNetwork, seconds). Huber applies to Double DQN only (default 1.0 = today)."""
+    huber = check_huber(huber)
+    if algorithm == 'ppo' and huber != 1.0:
+        raise ValueError('huber applies to double_dqn only')
     lib, data = library(backend), arena_data(arenas.TRAIN_SEEDS)
+    # NULL config pointer when huber is today's default keeps the C/Rust NULL path.
+    cfg = TrainConfig(huber)
+    cfg_arg = None if huber == 1.0 else ct.byref(cfg)
     start = time.perf_counter()
+    meta = dict(version=1, seed=int(seed), steps=int(steps))
     if algorithm == 'double_dqn':
+        meta['huber'] = float(huber)
         q = np.empty(lib.nav_parameter_count(len(DQN_ACTIONS)), dtype=np.float32)
-        status = lib.nav_train_double_dqn(ct.byref(data.struct), steps, seed, q.ctypes.data_as(FLOATS))
-        network = NativeNetwork(unpack(q, len(DQN_ACTIONS)), RELU, 'double_dqn', backend=backend)
+        status = lib.nav_train_double_dqn(ct.byref(data.struct), steps, seed, q.ctypes.data_as(FLOATS),
+                                          cfg_arg)
+        if status == -2:
+            raise ValueError(f'huber must be finite and > 0, got {huber!r}')
+        network = NativeNetwork(unpack(q, len(DQN_ACTIONS)), RELU, 'double_dqn', backend=backend, meta=meta)
     elif algorithm == 'ppo':
         actor = np.empty(lib.nav_parameter_count(2), dtype=np.float32)
         log_std = np.empty(2, dtype=np.float32)
         critic = np.empty(lib.nav_parameter_count(1), dtype=np.float32)
         status = lib.nav_train_ppo(ct.byref(data.struct), steps, seed, actor.ctypes.data_as(FLOATS),
                                    log_std.ctypes.data_as(FLOATS), critic.ctypes.data_as(FLOATS))
-        network = NativeNetwork(unpack(actor, 2), TANH, 'ppo', log_std, unpack(critic, 1), backend)
+        network = NativeNetwork(unpack(actor, 2), TANH, 'ppo', log_std, unpack(critic, 1), backend, meta=meta)
     else:
         raise ValueError(f'unknown algorithm {algorithm!r}')
     if status != 0:
@@ -267,3 +344,32 @@ def train_qlearning(backend, passable, costs, height, width, goal_r, goal_c, upd
     if status != 0:
         raise MemoryError('The native Q-learning trainer ran out of memory')
     return q
+
+
+def main():
+    """Train without importing torch/SB3 or requiring ROS (set FACTORY_NAVIGATION_*_LIB)."""
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--algorithm', choices=('double_dqn', 'ppo'), default='ppo')
+    parser.add_argument('--backend', choices=('c', 'rust'), default='c')
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--steps', type=int, default=3_000_000)
+    parser.add_argument('--seed', type=int, default=31)
+    parser.add_argument('--huber', type=float, default=1.0,
+                        help='Huber delta for Double DQN only (1 = today)')
+    args = parser.parse_args()
+    if args.steps < 10_000:
+        parser.error('at least 10000 steps are required')
+    try:
+        check_huber(args.huber)
+    except ValueError as error:
+        parser.error(str(error))
+    if args.algorithm == 'ppo' and args.huber != 1.0:
+        parser.error('huber applies to double_dqn only')
+    network, seconds = train(args.algorithm, args.steps, args.seed, args.backend, huber=args.huber)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    network.save(args.output)
+    print(f'trained in {args.backend} in {seconds:.1f} s -> {args.output}')
+
+
+if __name__ == '__main__':
+    main()

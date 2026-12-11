@@ -693,7 +693,7 @@ class Navigator(Node):
         velocity = self.odom_velocity if fresh_odom else (0.0, 0.0)
         v, w, done = self.follower.step(pose, self.policy_beams(pose), velocity, now, self.speed_limit(pose))
         stats = self.follower.stats()
-        if stats and stats["handovers"] > g.get("handovers", 0):     # Lab 9 hybrid: learned policy takes over
+        if stats and stats.get("handovers", 0) > g.get("handovers", 0):     # Lab 9 hybrid: learned policy takes over
             g["handovers"] = stats["handovers"]
             self.get_logger().info(f"{self.robot}: stalled or close to an obstacle - {self.follower.policy.mode} "
                                    f"takes over for 3 s (hand-over {stats['handovers']})")
@@ -806,9 +806,12 @@ class Navigator(Node):
             g["driven_m"] = round(float(np.sum(np.linalg.norm(np.diff(track[:, :2], axis=0), axis=1))), 2)
         g["min_front_m"] = round(g["min_front"], 2) if math.isfinite(g["min_front"]) else None
         stats = getattr(self.follower, "stats", lambda: None)() if g.get("mapless") else None
-        if stats:                                 # Lab 9 hybrid
-            g["handovers"], g["learned_fraction"] = stats["handovers"], stats["learned_fraction"]
-            reason = f"{reason} ({stats['handovers']} hand-overs, learned {stats['learned_fraction']:.0%})".strip()
+        if stats:                                 # Lab 9 hybrid and/or capture share
+            if "handovers" in stats:
+                g["handovers"], g["learned_fraction"] = stats["handovers"], stats["learned_fraction"]
+                reason = f"{reason} ({stats['handovers']} hand-overs, learned {stats['learned_fraction']:.0%})".strip()
+            if "capture_fraction" in stats:
+                g["capture_fraction"] = stats["capture_fraction"]
         self.get_logger().info(f"{self.robot}: {state} {g['name']} in {g['travel_s']} s "
                                f"(goal error {g.get('goal_error_m')} m) {reason}")
         self.publish_status()
@@ -843,7 +846,8 @@ class Navigator(Node):
             keep = ("seq", "name", "algorithm", "controller", "plan_ms", "expanded", "path_m", "travel_s",
                     "driven_m", "goal_error_m", "heading_error_deg", "cross_track_mean_m",
                     "cross_track_max_m", "min_front_m", "blocked_count", "replans", "replan_ms", "traffic_wait_s",
-                    "reason", "planner_used", "plan_note", "handovers", "learned_fraction")
+                    "reason", "planner_used", "plan_note", "handovers", "learned_fraction",
+                    "capture_fraction")
             out["goal"] = {k: self.goal.get(k) for k in keep if k in self.goal}
         self.status_pub.publish(String(data=json.dumps(out)))
 

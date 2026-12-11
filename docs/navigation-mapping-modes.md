@@ -378,6 +378,26 @@ The replay used 1,205 matched scans and three trials per backend. The C library 
 
 The Python and C occupancy grids were identical for each pipeline. They integrated the same 577 SLAM keyframes and both produced 2.13 cm position RMSE and 0.21° yaw RMSE against simulator truth on this recording. Wheel odometry alone produced 1.94 m and 26.76° RMSE. This recording is one route, so the quality metrics describe that replay.
 
+## Mapless retrain options (opt-in)
+
+Defaults match today's behaviour (`capture=0`, `huber=1`). Ablation at 1M steps (see
+`results/navigation_v2/`) kept only these; frame stacks, trap curriculum and training-loop rules
+are not in the code.
+
+| Option | Default | Effect |
+| --- | ---: | --- |
+| `capture` | 0 | Near the goal (e.g. 0.5 m), replace the policy action by a turn-to-goal creep; `scale_action` and the proximity stop still apply. Reported as `capture_fraction`. |
+| `huber` | 1 | Huber δ for Double DQN (C, Rust, SB3 via `F.huber_loss`). Stored in npz metadata (or a `.meta.json` beside an SB3 zip). |
+
+Native training without torch/SB3 or ROS:
+
+```bash
+export FACTORY_NAVIGATION_C_LIB=/path/to/libfactory_navigation_c.dylib   # or .so
+python -m factory_bot.native_navigation --algorithm double_dqn --backend c \
+  --huber 10 --seed 31 --steps 3000000 \
+  --output results/navigation_v2/weights/double_dqn_huber10_c_s31.npz
+```
+
 ## Run the functional checks
 
 ```bash

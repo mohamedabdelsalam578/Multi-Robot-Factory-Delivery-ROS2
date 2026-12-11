@@ -29,7 +29,12 @@ fn reset_all(arenas: &NavArenas, episodes: &mut [Episode], states: &mut [f32], r
     }
 }
 
-pub fn double_dqn(arenas: &NavArenas, steps: usize, seed: u64) -> Vec<f32> {
+/// `None` means today's huber=1. Returns `Err(-2)` when huber is not finite or <= 0.
+pub fn double_dqn(arenas: &NavArenas, steps: usize, seed: u64, huber: Option<f64>) -> Result<Vec<f32>, i32> {
+    let huber = huber.unwrap_or(1.0);
+    if !(huber > 0.0) || !huber.is_finite() {
+        return Err(-2);
+    }
     const CAPACITY: usize = 200000;
     const BATCH: usize = 64;
     let gradient_steps = N / 4;
@@ -105,7 +110,7 @@ pub fn double_dqn(arenas: &NavArenas, steps: usize, seed: u64) -> Vec<f32> {
                     // Double DQN: the online network picks the next action, the target scores it.
                     let y = rewards[k] as f64 + if terminal[k] { 0.0 } else { gamma * q_target[argmax(&q_next)] as f64 };
                     let mut error = q[actions[k]] as f64 - y;
-                    error = if error > 1.0 { 1.0 } else if error < -1.0 { -1.0 } else { error }; // Huber loss
+                    error = if error > huber { huber } else if error < -huber { -huber } else { error }; // Huber loss
                     d_out[actions[k]] = (error / BATCH as f64) as f32;
                     backward_one(&online_view, s, &cache, &d_out, &mut grad);
                 }
@@ -120,7 +125,7 @@ pub fn double_dqn(arenas: &NavArenas, steps: usize, seed: u64) -> Vec<f32> {
             target.copy_from_slice(&online);
         }
     }
-    online
+    Ok(online)
 }
 
 /// log N(a; mean, exp(log_std)) summed over the two action dimensions.

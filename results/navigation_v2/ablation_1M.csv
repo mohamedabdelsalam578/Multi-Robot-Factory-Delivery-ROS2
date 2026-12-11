@@ -1,0 +1,159 @@
+algorithm,config,eval_settings,arenas,reached,collisions,timeouts,near_goal_timeouts,note
+dqn,"builder 2_dqn_huber10.npz (frames1 rules0 huber10, seed31)",rules=0 capture=0,val 500-509,127,33,40,3,reproduces builder exactly
+dqn,builder 2_dqn_huber10.npz,rules=0 capture=0.5,val 500-509,128,33,39,2,
+dqn,builder 2_dqn_huber10.npz,rules=0 capture=0,trap-val 2500-2509,129,21,50,1,reproduces builder
+dqn,builder 2_dqn_huber10.npz,rules=0 capture=0.5,trap-val 2500-2509,129,21,50,1,
+dqn,builder 2_dqn_huber10.npz (not rule-trained),rules=7 capture=0,val 500-509,120,20,60,4,extra: rules applied only at eval
+dqn,builder 2_dqn_huber10.npz,rules=7 capture=0.5,val 500-509,122,20,58,2,
+dqn,builder 2_dqn_huber10.npz,rules=2 capture=0,val 500-509,124,20,56,2,
+dqn,builder 2_dqn_huber10.npz,rules=2 capture=0.5,val 500-509,125,20,55,1,
+dqn,builder 2_dqn_huber10.npz,rules=7 capture=0,trap-val 2500-2509,122,14,64,1,
+dqn,builder 2_dqn_huber10.npz,rules=7 capture=0.5,trap-val 2500-2509,123,14,63,0,
+dqn,builder 2_dqn_huber10.npz,rules=2 capture=0,trap-val 2500-2509,123,15,62,1,
+dqn,builder 2_dqn_huber10.npz,rules=2 capture=0.5,trap-val 2500-2509,124,15,61,0,
+dqn,builder 3_dqn_full.npz (frames4 rules7 huber10 curriculum),frames=4 rules=0 capture=0 (builder's setting),val 500-509,49,95,56,3,"reproduces builder; 93/95 while driving forward, 74/95 with front clearance <0.35 m"
+dqn,builder 3_dqn_full.npz,frames=4 rules=0 capture=0.5,val 500-509,70,85,45,0,
+dqn,builder 3_dqn_full.npz,frames=4 rules=7 capture=0 (matches training),val 500-509,51,22,127,6,collisions 95->22; 60/127 timeouts frozen v=w=0 for >=100 steps (greedy 'fwd' blocked forever)
+dqn,builder 3_dqn_full.npz,frames=4 rules=7 capture=0.5,val 500-509,69,20,111,0,
+dqn,builder 3_dqn_full.npz,frames=4 rules=0 capture=0,trap-val 2500-2509,55,74,71,2,58/74 with front <0.35 m
+dqn,builder 3_dqn_full.npz,frames=4 rules=0 capture=0.5,trap-val 2500-2509,69,66,65,0,
+dqn,builder 3_dqn_full.npz,frames=4 rules=7 capture=0,trap-val 2500-2509,53,10,137,4,
+dqn,builder 3_dqn_full.npz,frames=4 rules=7 capture=0.5,trap-val 2500-2509,67,10,123,0,
+dqn,builder 1_dqn_today.npz (huber1),rules=0 capture=0 / 0.5,val 500-509,57,37,106,27,reproduces builder; capture=0.5 gives 86/37/77 near 0; trap-val 72/35/93 (cap0.5 90/35/75)
+ppo,builder 5_ppo_full.npz (PPO frames4 rules7 curriculum) - extra,frames=4 rules=7 capture=0 (builder used rules=0: 102/98/0),val 500-509,108,17,75,0,same eval mismatch for PPO; trap-val with rules=7: 102/6/92 (rules=0: 103/97/0)
+dqn,"(a) frames=4 only, seed31",frames=4 rules=0 capture=0,val 500-509,69,34,97,1,80/97 timeouts moved <0.3 m in last 200 steps; left/right turn + reverse dither far from goal (median 3.6 m)
+dqn,"(a) frames=4 only, seed31",frames=4 rules=0 capture=0.5,val 500-509,70,34,96,0,
+dqn,"(a) frames=4 only, seed31",frames=4 rules=0 capture=0,trap-val 2500-2509,63,17,120,7,
+dqn,"(a) frames=4 only, seed31",frames=4 rules=0 capture=0.5,trap-val 2500-2509,69,17,114,1,
+dqn,"(b) rules=7 only, seed31",rules=7 capture=0,val 500-509,135,23,42,0,"18/23 residual collisions are side (60-120 deg) contacts, 12 walkers, 0 zone"
+dqn,"(b) rules=7 only, seed31",rules=7 capture=0.5,val 500-509,135,23,42,0,
+dqn,"(b) rules=7 only, seed31",rules=0 capture=0,val 500-509,136,33,31,1,
+dqn,"(b) rules=7 only, seed31",rules=0 capture=0.5,val 500-509,137,33,30,0,
+dqn,"(b) rules=7 only, seed31",rules=7 capture=0,trap-val 2500-2509,130,12,58,0,
+dqn,"(b) rules=7 only, seed31",rules=7 capture=0.5,trap-val 2500-2509,130,12,58,0,
+dqn,"(b) rules=7 only, seed31",rules=0 capture=0,trap-val 2500-2509,131,23,46,0,
+dqn,"(b) rules=7 only, seed31",rules=0 capture=0.5,trap-val 2500-2509,131,23,46,0,
+dqn,"(c) rules=2 (stop) only, seed31",rules=2 capture=0,val 500-509,104,27,69,22,"14/22 near-goal timeouts blocked by the stop rule (median front 0.34 m, final d 0.34 m); 34/69 timeouts blocked >=90 of last 100 steps"
+dqn,"(c) rules=2 (stop) only, seed31",rules=2 capture=0.5,val 500-509,126,27,47,1,
+dqn,"(c) rules=2 (stop) only, seed31",rules=0 capture=0,val 500-509,111,55,34,11,policy leans on the stop rule: 21/55 collisions with front <0.35 m
+dqn,"(c) rules=2 (stop) only, seed31",rules=0 capture=0.5,val 500-509,130,48,22,2,
+dqn,"(c) rules=2 (stop) only, seed31",rules=2 capture=0,trap-val 2500-2509,94,20,86,16,
+dqn,"(c) rules=2 (stop) only, seed31",rules=2 capture=0.5,trap-val 2500-2509,110,20,70,1,
+dqn,"(c) rules=2 (stop) only, seed31",rules=0 capture=0,trap-val 2500-2509,102,43,55,11,
+dqn,"(c) rules=2 (stop) only, seed31",rules=0 capture=0.5,trap-val 2500-2509,114,40,46,2,
+dqn,"(d) curriculum only, seed31",rules=0 capture=0,val 500-509,70,28,102,23,86/102 timeouts moved <0.3 m in last 200 steps (turn/reverse dither)
+dqn,"(d) curriculum only, seed31",rules=0 capture=0.5,val 500-509,91,28,81,2,
+dqn,"(d) curriculum only, seed31",rules=0 capture=0,trap-val 2500-2509,46,12,142,20,worse on trap-val than the run that never saw traps (129)
+dqn,"(d) curriculum only, seed31",rules=0 capture=0.5,trap-val 2500-2509,66,12,122,0,
+dqn,"noise check: huber10 baseline, seed32",rules=0 capture=0 (0.5 identical),val 500-509,121,31,48,0,
+dqn,"noise check: huber10 baseline, seed32",rules=0 capture=0 (0.5 identical),trap-val 2500-2509,114,37,49,1,
+dqn,"noise check: rules=7 only, seed32",rules=7 capture=0 (0.5: 94/33/73),val 500-509,93,33,74,2,"37/74 timeouts blocked >=90 of last 100 steps, 'fwd' dominates: rule-stall"
+dqn,"noise check: rules=7 only, seed32",rules=0 capture=0 (0.5 identical),val 500-509,91,75,34,1,
+dqn,"noise check: rules=7 only, seed32",rules=7 capture=0 (0.5 identical),trap-val 2500-2509,99,23,78,0,
+dqn,"noise check: rules=7 only, seed32",rules=0 capture=0 (0.5 identical),trap-val 2500-2509,98,59,43,0,
+dqn,"noise check: frames=4 only, seed32",frames=4 rules=0 capture=0 (0.5: 76/40/84),val 500-509,75,40,85,4,
+dqn,"noise check: frames=4 only, seed32",frames=4 rules=0 capture=0 (0.5 identical),trap-val 2500-2509,86,24,90,3,
+dqn,"noise check: curriculum only, seed32",rules=0 capture=0 (0.5: 101/34/65),val 500-509,88,36,76,11,
+dqn,"noise check: curriculum only, seed32",rules=0 capture=0 (0.5: 107/19/74),trap-val 2500-2509,96,20,84,11,
+ppo,"builder 4_ppo_today (seed31, frames1 rules0)","eval rules=0, frames=1, capture=0",validation 500-509,138,34,28,1,reproduces builder; capture=0.5: 139/34/27 near 0
+ppo,"builder 4_ppo_today (seed31, frames1 rules0)","eval rules=2, frames=1, capture=0",validation 500-509,139,24,37,1,capture=0.5: 140/24/36 near 0
+ppo,"builder 4_ppo_today (seed31, frames1 rules0)","eval rules=7, frames=1, capture=0",validation 500-509,143,22,35,1,capture=0.5: 144/22/34 near 0
+ppo,"builder 4_ppo_today (seed31, frames1 rules0)","eval rules=0, frames=1, capture=0",trap-validation 2500-2509,118,25,57,4,reproduces builder; capture=0.5: 122/25/53 near 0
+ppo,"builder 4_ppo_today (seed31, frames1 rules0)","eval rules=2, frames=1, capture=0",trap-validation 2500-2509,119,17,64,4,capture=0.5: 123/17/60 near 0
+ppo,"builder 4_ppo_today (seed31, frames1 rules0)","eval rules=7, frames=1, capture=0",trap-validation 2500-2509,118,15,67,3,capture=0.5: 121/15/64 near 0
+ppo,"builder 5_ppo_full (seed31, frames4 rules7 curriculum)","eval rules=0, frames=4, capture=0",validation 500-509,102,98,0,0,reproduces builder (its script evaluated with rules=0); capture=0.5: 102/98/0
+ppo,"builder 5_ppo_full (seed31, frames4 rules7 curriculum)","eval rules=2, frames=4, capture=0",validation 500-509,106,24,70,0,capture=0.5: 106/24/70
+ppo,"builder 5_ppo_full (seed31, frames4 rules7 curriculum)","eval rules=7 (matches training), frames=4, capture=0",validation 500-509,108,17,75,0,"capture=0.5: 108/17/75; 52.6% of steps blocked, 72/75 timeouts end in >=100 consecutive blocked steps"
+ppo,"builder 5_ppo_full (seed31, frames4 rules7 curriculum)","eval rules=0, frames=4, capture=0",trap-validation 2500-2509,103,97,0,0,reproduces builder; capture=0.5: 103/97/0; 13 of the collisions are zone
+ppo,"builder 5_ppo_full (seed31, frames4 rules7 curriculum)","eval rules=2, frames=4, capture=0",trap-validation 2500-2509,102,7,91,0,capture=0.5: 102/7/91
+ppo,"builder 5_ppo_full (seed31, frames4 rules7 curriculum)","eval rules=7 (matches training), frames=4, capture=0",trap-validation 2500-2509,102,6,92,0,"capture=0.5: 102/6/92; 55.7% of steps blocked, 91/92 timeouts end in >=100 blocked steps"
+ppo,"(a) frames=4 only, seed31","eval rules=0, frames=4, capture=0",validation 500-509,127,45,28,3,capture=0.5: 128/45/27 near 2
+ppo,"(a) frames=4 only, seed31","eval rules=2, frames=4, capture=0",validation 500-509,128,38,34,2,capture=0.5: 129/38/33 near 1
+ppo,"(a) frames=4 only, seed31","eval rules=7, frames=4, capture=0",validation 500-509,130,36,34,2,capture=0.5: 130/36/34 near 2
+ppo,"(a) frames=4 only, seed31","eval rules=0, frames=4, capture=0",trap-validation 2500-2509,121,24,55,6,capture=0.5: 128/24/48 near 0
+ppo,"(a) frames=4 only, seed31","eval rules=2, frames=4, capture=0",trap-validation 2500-2509,122,18,60,6,capture=0.5: 129/18/53 near 0
+ppo,"(a) frames=4 only, seed31","eval rules=7, frames=4, capture=0",trap-validation 2500-2509,121,17,62,7,capture=0.5: 129/17/54 near 0
+ppo,"(b) rules=7 only, seed31","eval rules=0, frames=1, capture=0",validation 500-509,122,78,0,0,capture=0.5: 122/78/0
+ppo,"(b) rules=7 only, seed31","eval rules=2, frames=1, capture=0",validation 500-509,121,30,49,0,capture=0.5: 121/30/49
+ppo,"(b) rules=7 only, seed31","eval rules=7 (matches training), frames=1, capture=0",validation 500-509,121,27,52,0,"capture=0.5: 121/27/52; 40% of steps blocked, 51/52 timeouts end in >=100 blocked steps"
+ppo,"(b) rules=7 only, seed31","eval rules=0, frames=1, capture=0",trap-validation 2500-2509,109,90,1,1,capture=0.5: 110/90/0
+ppo,"(b) rules=7 only, seed31","eval rules=2, frames=1, capture=0",trap-validation 2500-2509,111,14,75,1,capture=0.5: 112/14/74
+ppo,"(b) rules=7 only, seed31","eval rules=7 (matches training), frames=1, capture=0",trap-validation 2500-2509,112,10,78,1,capture=0.5: 113/10/77
+ppo,"(c) rules=2 only, seed31","eval rules=0, frames=1, capture=0",validation 500-509,119,66,15,3,capture=0.5: 122/66/12
+ppo,"(c) rules=2 only, seed31","eval rules=2 (matches training), frames=1, capture=0",validation 500-509,120,32,48,3,capture=0.5: 123/32/45
+ppo,"(c) rules=2 only, seed31","eval rules=7, frames=1, capture=0",validation 500-509,121,27,52,3,capture=0.5: 124/27/49; 32% of steps blocked
+ppo,"(c) rules=2 only, seed31","eval rules=0, frames=1, capture=0",trap-validation 2500-2509,111,58,31,4,capture=0.5: 115/58/27
+ppo,"(c) rules=2 only, seed31","eval rules=2 (matches training), frames=1, capture=0",trap-validation 2500-2509,111,10,79,5,capture=0.5: 116/10/74
+ppo,"(c) rules=2 only, seed31","eval rules=7, frames=1, capture=0",trap-validation 2500-2509,110,10,80,6,capture=0.5: 116/10/74
+ppo,"(d) curriculum only, seed31","eval rules=0, frames=1, capture=0",validation 500-509,134,34,32,1,capture=0.5: 135/34/31
+ppo,"(d) curriculum only, seed31","eval rules=2, frames=1, capture=0",validation 500-509,133,24,43,1,capture=0.5: 134/24/42
+ppo,"(d) curriculum only, seed31","eval rules=7, frames=1, capture=0",validation 500-509,135,21,44,1,capture=0.5: 136/21/43
+ppo,"(d) curriculum only, seed31","eval rules=0, frames=1, capture=0",trap-validation 2500-2509,121,28,51,3,capture=0.5: 124/28/48
+ppo,"(d) curriculum only, seed31","eval rules=2, frames=1, capture=0",trap-validation 2500-2509,121,21,58,3,capture=0.5: 124/21/55
+ppo,"(d) curriculum only, seed31","eval rules=7, frames=1, capture=0",trap-validation 2500-2509,122,15,63,3,capture=0.5: 124/15/61 near 1
+ppo,"extra rules=1 (speed limit) only, seed31","eval rules=0, frames=1, capture=0",validation 500-509,120,32,48,5,capture=0.5: 125/32/43
+ppo,"extra rules=1 (speed limit) only, seed31","eval rules=1 (matches training), frames=1, capture=0",validation 500-509,120,29,51,7,capture=0.5: 127/29/44
+ppo,"extra rules=1 (speed limit) only, seed31","eval rules=2, frames=1, capture=0",validation 500-509,122,23,55,5,capture=0.5: 127/23/50
+ppo,"extra rules=1 (speed limit) only, seed31","eval rules=7, frames=1, capture=0",validation 500-509,118,22,60,7,capture=0.5: 125/22/53
+ppo,"extra rules=1 (speed limit) only, seed31","eval rules=0, frames=1, capture=0",trap-validation 2500-2509,115,23,62,2,capture=0.5: 118/23/59
+ppo,"extra rules=1 (speed limit) only, seed31","eval rules=1 (matches training), frames=1, capture=0",trap-validation 2500-2509,114,21,65,2,capture=0.5: 117/21/62
+ppo,"extra rules=1 (speed limit) only, seed31","eval rules=2, frames=1, capture=0",trap-validation 2500-2509,116,16,68,2,capture=0.5: 119/16/65
+ppo,"extra rules=1 (speed limit) only, seed31","eval rules=7, frames=1, capture=0",trap-validation 2500-2509,114,13,73,2,capture=0.5: 117/13/70
+ppo,"extra rules=4 (zone shield) only, seed31","eval rules=0, frames=1, capture=0",validation 500-509,134,47,19,3,capture=0.5: 141/46/13 near 1
+ppo,"extra rules=4 (zone shield) only, seed31","eval rules=2, frames=1, capture=0",validation 500-509,135,40,25,4,capture=0.5: 142/39/19 near 2
+ppo,"extra rules=4 (zone shield) only, seed31","eval rules=4 (matches training), frames=1, capture=0",validation 500-509,134,47,19,3,capture=0.5: 141/46/13 near 1
+ppo,"extra rules=4 (zone shield) only, seed31","eval rules=7, frames=1, capture=0",validation 500-509,139,39,22,3,capture=0.5: 144/38/18 near 2
+ppo,"extra rules=4 (zone shield) only, seed31","eval rules=0, frames=1, capture=0",trap-validation 2500-2509,119,36,45,3,capture=0.5: 129/36/35
+ppo,"extra rules=4 (zone shield) only, seed31","eval rules=2, frames=1, capture=0",trap-validation 2500-2509,120,32,48,3,capture=0.5: 130/32/38
+ppo,"extra rules=4 (zone shield) only, seed31","eval rules=4 (matches training), frames=1, capture=0",trap-validation 2500-2509,119,32,49,3,capture=0.5: 129/32/39
+ppo,"extra rules=4 (zone shield) only, seed31","eval rules=7, frames=1, capture=0",trap-validation 2500-2509,119,25,56,5,capture=0.5: 128/25/47 near 1
+ppo,"extra frames4+curriculum (no rules), seed31","eval rules=0, frames=4, capture=0",validation 500-509,134,51,15,0,capture=0.5: 134/51/15
+ppo,"extra frames4+curriculum (no rules), seed31","eval rules=2, frames=4, capture=0",validation 500-509,137,32,31,0,capture=0.5: 137/32/31
+ppo,"extra frames4+curriculum (no rules), seed31","eval rules=7, frames=4, capture=0",validation 500-509,140,29,31,0,capture=0.5: 140/29/31
+ppo,"extra frames4+curriculum (no rules), seed31","eval rules=0, frames=4, capture=0",trap-validation 2500-2509,120,53,27,1,capture=0.5: 121/53/26
+ppo,"extra frames4+curriculum (no rules), seed31","eval rules=2, frames=4, capture=0",trap-validation 2500-2509,122,20,58,0,capture=0.5: 122/20/58
+ppo,"extra frames4+curriculum (no rules), seed31","eval rules=7, frames=4, capture=0",trap-validation 2500-2509,121,18,61,1,capture=0.5: 121/18/61 near 1
+ppo,"extra rules=3 (speed+stop) only, seed31","eval rules=0, frames=1, capture=0",validation 500-509,82,118,0,0,capture=0.5: 82/118/0
+ppo,"extra rules=3 (speed+stop) only, seed31","eval rules=2, frames=1, capture=0",validation 500-509,83,26,91,0,capture=0.5: 83/26/91
+ppo,"extra rules=3 (speed+stop) only, seed31","eval rules=3 (matches training), frames=1, capture=0",validation 500-509,84,18,98,0,capture=0.5: 84/18/98
+ppo,"extra rules=3 (speed+stop) only, seed31","eval rules=7, frames=1, capture=0",validation 500-509,84,18,98,0,"capture=0.5: 84/18/98; mean forward action 0.99, 62% of steps blocked, 95/98 timeouts end in >=100 blocked steps"
+ppo,"extra rules=3 (speed+stop) only, seed31","eval rules=0, frames=1, capture=0",trap-validation 2500-2509,99,101,0,0,capture=0.5: 99/101/0
+ppo,"extra rules=3 (speed+stop) only, seed31","eval rules=2, frames=1, capture=0",trap-validation 2500-2509,99,14,87,0,capture=0.5: 99/14/87
+ppo,"extra rules=3 (speed+stop) only, seed31","eval rules=3 (matches training), frames=1, capture=0",trap-validation 2500-2509,100,12,88,0,capture=0.5: 100/12/88
+ppo,"extra rules=3 (speed+stop) only, seed31","eval rules=7, frames=1, capture=0",trap-validation 2500-2509,100,11,89,0,capture=0.5: 100/11/89
+ppo,"extra today settings, seed32 (seed-noise check)","eval rules=0, frames=1, capture=0",validation 500-509,136,35,29,0,capture=0.5: 136/35/29
+ppo,"extra today settings, seed32 (seed-noise check)","eval rules=2, frames=1, capture=0",validation 500-509,137,25,38,0,capture=0.5: 137/25/38
+ppo,"extra today settings, seed32 (seed-noise check)","eval rules=7, frames=1, capture=0",validation 500-509,139,24,37,0,capture=0.5: 139/24/37
+ppo,"extra today settings, seed32 (seed-noise check)","eval rules=0, frames=1, capture=0",trap-validation 2500-2509,115,34,51,3,capture=0.5: 118/34/48
+ppo,"extra today settings, seed32 (seed-noise check)","eval rules=2, frames=1, capture=0",trap-validation 2500-2509,117,17,66,3,capture=0.5: 120/17/63
+ppo,"extra today settings, seed32 (seed-noise check)","eval rules=7, frames=1, capture=0",trap-validation 2500-2509,118,17,65,2,capture=0.5: 120/17/63
+ppo,"extra today settings, seed33 (seed-noise check)","eval rules=0, frames=1, capture=0",validation 500-509,138,49,13,3,capture=0.5: 141/49/10
+ppo,"extra today settings, seed33 (seed-noise check)","eval rules=2, frames=1, capture=0",validation 500-509,138,40,22,3,capture=0.5: 141/40/19
+ppo,"extra today settings, seed33 (seed-noise check)","eval rules=7, frames=1, capture=0",validation 500-509,137,40,23,4,capture=0.5: 141/40/19
+ppo,"extra today settings, seed33 (seed-noise check)","eval rules=0, frames=1, capture=0",trap-validation 2500-2509,123,39,38,2,capture=0.5: 125/39/36 near 1
+ppo,"extra today settings, seed33 (seed-noise check)","eval rules=2, frames=1, capture=0",trap-validation 2500-2509,123,22,55,2,capture=0.5: 125/22/53 near 1
+ppo,"extra today settings, seed33 (seed-noise check)","eval rules=7, frames=1, capture=0",trap-validation 2500-2509,123,20,57,2,capture=0.5: 125/20/55 near 1
+ppo,"extra frames=4 only, seed32","eval rules=0, frames=4, capture=0",validation 500-509,140,39,21,1,capture=0.5: 140/39/21 near 1
+ppo,"extra frames=4 only, seed32","eval rules=2, frames=4, capture=0",validation 500-509,141,22,37,1,capture=0.5: 141/22/37 near 1
+ppo,"extra frames=4 only, seed32","eval rules=7, frames=4, capture=0",validation 500-509,145,19,36,0,capture=0.5: 145/19/36
+ppo,"extra frames=4 only, seed32","eval rules=0, frames=4, capture=0",trap-validation 2500-2509,127,23,50,6,capture=0.5: 134/23/43
+ppo,"extra frames=4 only, seed32","eval rules=2, frames=4, capture=0",trap-validation 2500-2509,125,15,60,6,capture=0.5: 132/15/53
+ppo,"extra frames=4 only, seed32","eval rules=7, frames=4, capture=0",trap-validation 2500-2509,123,15,62,6,capture=0.5: 129/15/56 near 1
+ppo,"extra curriculum only, seed32","eval rules=0, frames=1, capture=0",validation 500-509,126,39,35,2,capture=0.5: 131/38/31
+ppo,"extra curriculum only, seed32","eval rules=2, frames=1, capture=0",validation 500-509,127,25,48,2,capture=0.5: 132/24/44
+ppo,"extra curriculum only, seed32","eval rules=7, frames=1, capture=0",validation 500-509,130,21,49,3,capture=0.5: 135/21/44 near 1
+ppo,"extra curriculum only, seed32","eval rules=0, frames=1, capture=0",trap-validation 2500-2509,109,31,60,4,capture=0.5: 114/31/55
+ppo,"extra curriculum only, seed32","eval rules=2, frames=1, capture=0",trap-validation 2500-2509,110,14,76,4,capture=0.5: 115/14/71
+ppo,"extra curriculum only, seed32","eval rules=7, frames=1, capture=0",trap-validation 2500-2509,111,12,77,4,capture=0.5: 116/12/72
+ppo,"experiment rules=2 + blocked-step penalty -0.1 (patched C copy in scratch), seed31","eval rules=0, frames=1, capture=0",validation 500-509,116,38,46,1,capture=0.5: 118/38/44
+ppo,"experiment rules=2 + blocked-step penalty -0.1 (patched C copy in scratch), seed31","eval rules=2 (matches training), frames=1, capture=0",validation 500-509,118,19,63,1,capture=0.5: 120/19/61
+ppo,"experiment rules=2 + blocked-step penalty -0.1 (patched C copy in scratch), seed31","eval rules=7, frames=1, capture=0",validation 500-509,116,18,66,1,capture=0.5: 118/18/64; blocked steps 16% (vs 32% without penalty) but policy turned timid (mean fwd 0.52)
+ppo,"experiment rules=2 + blocked-step penalty -0.1 (patched C copy in scratch), seed31","eval rules=0, frames=1, capture=0",trap-validation 2500-2509,114,25,61,1,capture=0.5: 115/25/60
+ppo,"experiment rules=2 + blocked-step penalty -0.1 (patched C copy in scratch), seed31","eval rules=2 (matches training), frames=1, capture=0",trap-validation 2500-2509,114,4,82,2,capture=0.5: 116/4/80
+ppo,"experiment rules=2 + blocked-step penalty -0.1 (patched C copy in scratch), seed31","eval rules=7, frames=1, capture=0",trap-validation 2500-2509,112,3,85,1,capture=0.5: 113/3/84
+ppo,"experiment rules=7 + blocked-step penalty -0.1 (patched C copy in scratch), seed31","eval rules=0, frames=1, capture=0",validation 500-509,128,53,19,0,capture=0.5: 128/53/19
+ppo,"experiment rules=7 + blocked-step penalty -0.1 (patched C copy in scratch), seed31","eval rules=2, frames=1, capture=0",validation 500-509,129,23,48,0,capture=0.5: 129/23/48
+ppo,"experiment rules=7 + blocked-step penalty -0.1 (patched C copy in scratch), seed31","eval rules=7 (matches training), frames=1, capture=0",validation 500-509,125,20,55,1,capture=0.5: 126/20/54; blocked steps 22.5% (vs 40% without penalty)
+ppo,"experiment rules=7 + blocked-step penalty -0.1 (patched C copy in scratch), seed31","eval rules=0, frames=1, capture=0",trap-validation 2500-2509,115,47,38,2,capture=0.5: 116/47/37 near 1
+ppo,"experiment rules=7 + blocked-step penalty -0.1 (patched C copy in scratch), seed31","eval rules=2, frames=1, capture=0",trap-validation 2500-2509,118,16,66,2,capture=0.5: 119/16/65 near 1
+ppo,"experiment rules=7 + blocked-step penalty -0.1 (patched C copy in scratch), seed31","eval rules=7 (matches training), frames=1, capture=0",trap-validation 2500-2509,115,13,72,4,capture=0.5: 118/13/69 near 1
