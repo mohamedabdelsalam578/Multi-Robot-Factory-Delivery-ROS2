@@ -11,6 +11,8 @@ Assign: give waiting jobs to idle robots. cost(robot, job) = how far that robot 
            of pairing them with those robots and keep the pairing with the smallest total cost.
            (With 2 robots that is at most 2 pairings - cheap. Greedy can be short-sighted:
            it may give robot A the first job even though A is the only one close to the second.)
+  pso/aco  same jobs-first priority as optimal, then swarm search for who takes them (swarm.py);
+           optional busy_pickups holds back jobs whose pickup is already being served.
 """
 import itertools
 import math
@@ -45,8 +47,12 @@ def waiting_in_order(jobs):
     return sorted((j for j in jobs if j.state == "WAITING"), key=Job.sort_key)
 
 
-def assign(idle_robots, jobs, cost, mode="greedy"):
-    """-> list of (robot, job) pairs to start now. cost(robot, job) -> metres or math.inf."""
+def assign(idle_robots, jobs, cost, mode="greedy", busy_pickups=None):
+    """-> list of (robot, job) pairs to start now. cost(robot, job) -> metres or math.inf.
+
+    busy_pickups: optional set of station names already being picked up; ignored by greedy/optimal
+    (pass None). Used by pso/aco so only one robot loads at a pickup at a time.
+    """
     queue = waiting_in_order(jobs)
     robots = list(idle_robots)
     if not queue or not robots:
@@ -71,7 +77,11 @@ def assign(idle_robots, jobs, cost, mode="greedy"):
             if total < best_total:
                 best_pairs, best_total = pairs, total
         return best_pairs
-    raise ValueError(f"unknown allocation mode {mode!r}: use greedy or optimal")
+    if mode in ("pso", "aco"):
+        from factory_bot.swarm import assign_aco, assign_pso
+        fn = assign_pso if mode == "pso" else assign_aco
+        return fn(robots, jobs, cost, seed=0, busy_pickups=busy_pickups)
+    raise ValueError(f"unknown allocation mode {mode!r}: use greedy, optimal, pso or aco")
 
 
 def pick_robot_to_interrupt(busy, cost, carrying, carry_penalty=5.0):

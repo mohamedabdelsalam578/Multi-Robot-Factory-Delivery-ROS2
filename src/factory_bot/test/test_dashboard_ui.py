@@ -33,7 +33,11 @@ def test_rebrand_and_existing_dispatch_camera_queue_are_preserved(window):
     app,w,bridge=window
     assert w.windowTitle()==BRAND
     w.submit_inline()
-    assert bridge.requests[-1]==('delivery',{'pickup':'STORES','dropoff':'ASSEMBLY_A','priority':'routine'})
+    kind, payload = bridge.requests[-1]
+    assert kind == 'delivery'
+    assert {k: payload[k] for k in ('pickup', 'dropoff', 'priority')} == {
+        'pickup': 'STORES', 'dropoff': 'ASSEMBLY_A', 'priority': 'routine'}
+    assert isinstance(payload.get('uid'), str) and len(payload['uid']) == 12
     w.select_robot('robot2');assert bridge.cameras[-1]=='robot2'
     w.set_page(1);assert bridge.cameras[-1] is None
     w.set_page(0);assert bridge.cameras[-1]=='robot2'

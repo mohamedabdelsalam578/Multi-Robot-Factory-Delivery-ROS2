@@ -4,6 +4,7 @@ import copy
 import math
 import threading
 import time
+import uuid
 
 import numpy as np
 
@@ -53,7 +54,8 @@ def delivery_request(pickup, dropoff, priority, stations):
         raise ValueError('Pickup and destination must be different.')
     if priority not in ('routine', 'urgent'):
         raise ValueError('Use the emergency call for emergency-kit delivery.')
-    return {'pickup': pickup, 'dropoff': dropoff, 'priority': priority}
+    # uid: peer mode needs distinct ids for identical requests; central ignores unknown keys.
+    return {'pickup': pickup, 'dropoff': dropoff, 'priority': priority, 'uid': uuid.uuid4().hex[:12]}
 
 
 class DashboardState:

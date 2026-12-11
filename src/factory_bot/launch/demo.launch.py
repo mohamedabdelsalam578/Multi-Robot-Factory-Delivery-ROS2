@@ -35,7 +35,8 @@ def launch_setup(context, *args, **kwargs):
                 "managed_maps": "true",
                 **{
                 name: LaunchConfiguration(name)
-                for name in ("robots", "map", "controller", "algorithm", "icp_backend", "allocation", "traffic")}}),
+                for name in ("robots", "map", "controller", "algorithm", "icp_backend",
+                             "allocation", "traffic", "coordination")}}),
             Node(package="rviz2", executable="rviz2", output="screen",
                  arguments=["-d", os.path.join(share, "rviz", "navigation.rviz")],
                  parameters=[{"use_sim_time": True}],
@@ -59,6 +60,7 @@ def generate_launch_description():
         DeclareLaunchArgument("icp_backend", default_value="python"),
         DeclareLaunchArgument("allocation", default_value="greedy"),
         DeclareLaunchArgument("traffic", default_value="true"),
+        DeclareLaunchArgument("coordination", default_value="central"),
         DeclareLaunchArgument("dashboard", default_value="true"),
         DeclareLaunchArgument("cameras", default_value="true"),
         DeclareLaunchArgument("camera_width", default_value="512"),

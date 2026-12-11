@@ -7,6 +7,7 @@
 import argparse
 import json
 import time
+import uuid
 
 import rclpy
 from std_msgs.msg import String
@@ -36,7 +37,9 @@ def main():
     if pub.get_subscription_count() == 0:
         print("nobody is listening on /delivery_request - is the fleet manager running?")
     for pickup, dropoff, priority in jobs:
-        pub.publish(String(data=json.dumps({"pickup": pickup, "dropoff": dropoff, "priority": priority})))
+        payload = {"pickup": pickup, "dropoff": dropoff, "priority": priority,
+                   "uid": uuid.uuid4().hex[:12]}
+        pub.publish(String(data=json.dumps(payload)))
         print(f"sent: {priority} {pickup} -> {dropoff}")
         time.sleep(a.gap if a.demo else 0.3)
     time.sleep(0.5)                                   # let the last message leave before we exit

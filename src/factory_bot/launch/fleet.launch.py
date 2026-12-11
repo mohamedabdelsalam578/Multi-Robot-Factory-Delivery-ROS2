@@ -26,6 +26,13 @@ def launch_setup(context, *args, **kwargs):
         PythonLaunchDescriptionSource(os.path.join(share, "launch", "navigation.launch.py")),
         launch_arguments={"robots": ",".join(robots), "map": map_yaml, "controller": get("controller"),
                           "algorithm": get("algorithm"), "icp_backend": get("icp_backend")}.items())
+    if get("coordination").lower() == "peer":
+        # No fleet_manager, traffic_manager, or map_coordinator: one peer node per robot.
+        return [nav] + [
+            Node(package="factory_bot", executable="peer", name=f"peer_{r}", output="screen",
+                 parameters=[{"use_sim_time": True, "robot": r, "robots": robots, "map_yaml": map_yaml,
+                              "algorithm": get("algorithm")}])
+            for r in robots]
     manager = Node(package="factory_bot", executable="fleet_manager", name="fleet_manager", output="screen",
                    parameters=[{"use_sim_time": True, "robots": robots, "map_yaml": map_yaml, "start_paused": managed, "allocation": get("allocation"),
                                 "algorithm": get("algorithm")}])
@@ -52,8 +59,11 @@ def generate_launch_description():
         DeclareLaunchArgument("algorithm", default_value="astar",
                               description="astar, dijkstra, bfs, qlearning, qlearning_c or qlearning_rust"),
         DeclareLaunchArgument("icp_backend", default_value="python", description="python or c"),
-        DeclareLaunchArgument("allocation", default_value="greedy", description="greedy or optimal"),
+        DeclareLaunchArgument("allocation", default_value="greedy",
+                              description="greedy, optimal, pso or aco"),
         DeclareLaunchArgument("traffic", default_value="true", description="traffic rules on/off"),
+        DeclareLaunchArgument("coordination", default_value="central",
+                              description="central (fleet+traffic managers) or peer (per-robot auction)"),
         DeclareLaunchArgument("managed_maps", default_value="false",
                               description="Keep scheduler alive and supervise restartable navigation"),
         OpaqueFunction(function=launch_setup),

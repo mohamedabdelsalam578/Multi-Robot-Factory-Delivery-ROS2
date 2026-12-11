@@ -59,6 +59,7 @@ setup(
             "benchmark_navigation = factory_bot.benchmark_navigation:main",
             "nav_test = factory_bot.nav_test:main",
             "fleet_manager = factory_bot.fleet_manager:main",
+            "peer = factory_bot.peer:main",
             "send_job = factory_bot.send_job:main",
             "call_emergency = factory_bot.call_emergency:main",
             "traffic_manager = factory_bot.traffic_manager:main",

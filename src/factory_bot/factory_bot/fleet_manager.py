@@ -48,7 +48,7 @@ class FleetManager(Node):
         super().__init__("fleet_manager")
         share = get_package_share_directory("factory_bot")
         self.declare_parameter("robots", ["robot1", "robot2", "robot3"])
-        self.declare_parameter("allocation", "greedy")           # or "optimal"
+        self.declare_parameter("allocation", "greedy")           # greedy, optimal, pso or aco
         self.declare_parameter("algorithm", "astar")             # passed on to the navigators
         self.declare_parameter("map_yaml", os.path.join(share, "maps", "factory_map.yaml"))
         self.declare_parameter("start_paused", False)
@@ -302,7 +302,12 @@ class FleetManager(Node):
                 costs[key] = result.length_m if result.success else math.inf
             return costs[key]
 
-        for robot, job in assign(idle, self.jobs, cost, self.get("allocation")):   # free robots first
+        mode = self.get("allocation")
+        busy = None
+        if mode in ("pso", "aco"):
+            busy = {rec["job"].pickup for rec in self.robots.values()
+                    if rec["job"] is not None and rec["state"] in ("TO_PICKUP", "LOADING")}
+        for robot, job in assign(idle, self.jobs, cost, mode, busy_pickups=busy):   # free robots first
             self.start(robot, job, now, cost(robot, job))
         self.interrupt_for_emergencies(now, cost)                                    # then, if needed, busy ones
 
