@@ -1,0 +1,83 @@
+{
+  "double_dqn/c/1": {
+    "algorithm": "double_dqn",
+    "backend": "c",
+    "huber": "1",
+    "seed": 34,
+    "steps": 3000000,
+    "validation_reached": 153,
+    "validation_collisions": 20
+  },
+  "double_dqn/c/10": {
+    "algorithm": "double_dqn",
+    "backend": "c",
+    "huber": "10",
+    "seed": 34,
+    "steps": 3000000,
+    "validation_reached": 144,
+    "validation_collisions": 14
+  },
+  "double_dqn/python/1": {
+    "algorithm": "double_dqn",
+    "backend": "python",
+    "huber": "1",
+    "seed": 34,
+    "steps": 3000000,
+    "validation_reached": 149,
+    "validation_collisions": 32
+  },
+  "double_dqn/python/10": {
+    "algorithm": "double_dqn",
+    "backend": "python",
+    "huber": "10",
+    "seed": 32,
+    "steps": 3000000,
+    "validation_reached": 139,
+    "validation_collisions": 18
+  },
+  "double_dqn/rust/1": {
+    "algorithm": "double_dqn",
+    "backend": "rust",
+    "huber": "1",
+    "seed": 34,
+    "steps": 3000000,
+    "validation_reached": 153,
+    "validation_collisions": 20
+  },
+  "double_dqn/rust/10": {
+    "algorithm": "double_dqn",
+    "backend": "rust",
+    "huber": "10",
+    "seed": 31,
+    "steps": 3000000,
+    "validation_reached": 143,
+    "validation_collisions": 20
+  },
+  "ppo/c/-": {
+    "algorithm": "ppo",
+    "backend": "c",
+    "huber": "",
+    "seed": 31,
+    "steps": 3000000,
+    "validation_reached": 140,
+    "validation_collisions": 30
+  },
+  "ppo/python/-": {
+    "algorithm": "ppo",
+    "backend": "python",
+    "huber": "",
+    "seed": 34,
+    "steps": 3000000,
+    "validation_reached": 145,
+    "validation_collisions": 44
+  },
+  "ppo/rust/-": {
+    "algorithm": "ppo",
+    "backend": "rust",
+    "huber": "",
+    "seed": 31,
+    "steps": 3000000,
+    "validation_reached": 140,
+    "validation_collisions": 30
+  }
+}

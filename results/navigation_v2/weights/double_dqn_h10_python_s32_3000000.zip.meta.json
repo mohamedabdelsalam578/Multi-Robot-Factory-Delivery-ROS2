@@ -1,0 +1,1 @@
+{"version": 1, "seed": 32, "steps": 3000000, "algorithm": "double_dqn", "huber": 10.0, "train_s": 1361.669054042999}

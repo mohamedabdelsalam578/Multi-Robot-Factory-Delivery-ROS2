@@ -1,0 +1,38 @@
+# Mapless v2 modes: weight file under share/factory_bot/config and capture radius.
+# Written by factory_bot.navigation_seeds install; do not hard-code seeds here.
+
+double_dqn_c_v2:
+  weight: double_dqn_c_v2.npz
+  capture: 0.5
+  algorithm: double_dqn
+  backend: c
+
+double_dqn_rust_v2:
+  weight: double_dqn_rust_v2.npz
+  capture: 0.5
+  algorithm: double_dqn
+  backend: rust
+
+double_dqn_v2:
+  weight: double_dqn_v2.zip
+  capture: 0.5
+  algorithm: double_dqn
+  backend: python
+
+ppo_c_v2:
+  weight: ppo_c_v2.npz
+  capture: 0.5
+  algorithm: ppo
+  backend: c
+
+ppo_rust_v2:
+  weight: ppo_rust_v2.npz
+  capture: 0.5
+  algorithm: ppo
+  backend: rust
+
+ppo_v2:
+  weight: ppo.zip
+  capture: 0.5
+  algorithm: ppo
+  backend: python

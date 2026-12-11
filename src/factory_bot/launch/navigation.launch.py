@@ -42,7 +42,7 @@ def generate_launch_description():
         DeclareLaunchArgument("map", default_value=default_map,
                               description="Saved map YAML shared by map server, ICP and navigators"),
         DeclareLaunchArgument("controller", default_value="pure_pursuit",
-                              description="pure_pursuit, pid, double_dqn, ppo, pso, with _c (C) or _rust (Rust) suffixes"),
+                              description="pure_pursuit, pid, double_dqn, ppo, pso, with _c/_rust and optional _v2"),
         DeclareLaunchArgument("algorithm", default_value="astar",
                               description="astar, dijkstra, bfs, qlearning, qlearning_c or qlearning_rust"),
         DeclareLaunchArgument("icp_backend", default_value="python", description="python or c"),

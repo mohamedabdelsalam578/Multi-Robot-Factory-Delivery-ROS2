@@ -311,6 +311,11 @@ Gap + PPO's first attempt reached the first four goals (24.2, 23.9, 152.9 and 22
 
 The dashboard lists them as **Double DQN (C)**, **PPO (C)**, **PSO (C)** and the same three with **(Rust)** (`*_c`, `*_rust`). They use their own learner's weights (`config/double_dqn_c.npz`, `config/ppo_c.npz`, `config/double_dqn_rust.npz`, `config/ppo_rust.npz`). The Rust crate has no dependencies; `colcon` builds it through `cargo` (rustup's `~/.cargo` on the VM).
 
+Retrained v2 modes (`double_dqn_v2`, `ppo_v2`, and the `_c_v2` / `_rust_v2` forms) load the
+file named in `config/navigation_v2.yaml` and turn the capture rule on at 0.5 m by default
+(an explicit `capture` setting still wins). There are no v2 hybrids. The dashboard labels
+them “… (retrained, capture)”.
+
 ```bash
 colcon build --packages-select factory_navigation_c factory_navigation_rust --cmake-args -DCMAKE_BUILD_TYPE=Release
 OPENBLAS_NUM_THREADS=1 ros2 run factory_bot train_navigation --algorithm ppo --backend c --output /tmp/ppo_c.npz
@@ -397,6 +402,26 @@ python -m factory_bot.native_navigation --algorithm double_dqn --backend c \
   --huber 10 --seed 31 --steps 3000000 \
   --output results/navigation_v2/weights/double_dqn_huber10_c_s31.npz
 ```
+
+Multi-seed retrain (resume-safe; pick the ship seed on validation only):
+
+```bash
+python -m factory_bot.navigation_seeds train --algorithm double_dqn --backend c \
+  --huber 10 --seeds 31 32 33 34 35 --steps 1000000 3000000 --out DIR --jobs 4
+python -m factory_bot.navigation_seeds score --weights DIR --out results/navigation_v2/seeds.csv
+python -m factory_bot.navigation_seeds shipped --config src/factory_bot/config \
+  --out results/navigation_v2/shipped.csv
+python -m factory_bot.navigation_seeds summary --csv mac.csv vm.csv \
+  --shipped results/navigation_v2/shipped.csv --out results/navigation_v2
+python -m factory_bot.navigation_seeds install --v2 results/navigation_v2/v2.json \
+  --weights DIR --config src/factory_bot/config
+```
+
+`train` skips existing weight files; `backend python` runs `train_navigation` in a subprocess
+(needs torch/SB3); its `train_s` is wall clock of that whole subprocess, including its validation
+evals. `score` / `shipped` store zone-folded `collisions` and a file `sha`. Score `.npz` on
+the Mac and `.zip` in the VM, then `summary --csv a.csv b.csv --shipped shipped.csv`
+(writes `old_vs_new.*` and `v2.json`). `install` copies retrained winners to `*_v2.*` weights.
 
 ## Run the functional checks
 

@@ -33,11 +33,39 @@ from factory_bot import navigation_env as env
 from factory_bot.navigation_env import DQN_ACTIONS, OBS_SIZE
 from factory_bot.navigation_hybrid import GapFollow, HybridSwitch
 
+V2_MODES = ('double_dqn_v2', 'ppo_v2', 'double_dqn_c_v2', 'ppo_c_v2',
+            'double_dqn_rust_v2', 'ppo_rust_v2')
+
 
 def share_config(name):
     from ament_index_python.packages import get_package_share_directory
 
     return Path(get_package_share_directory('factory_bot')) / 'config' / name
+
+
+@lru_cache(maxsize=1)
+def load_v2_config():
+    """mode -> {weight, capture, algorithm, backend} from config/navigation_v2.yaml."""
+    path = share_config('navigation_v2.yaml')
+    text = path.read_text()
+    # Tiny YAML subset: "mode:" then indented "key: value" lines (no nested maps).
+    mapping, mode = {}, None
+    for raw in text.splitlines():
+        line = raw.split('#', 1)[0].rstrip()
+        if not line.strip():
+            continue
+        if not line.startswith(' ') and line.endswith(':'):
+            mode = line[:-1].strip()
+            mapping[mode] = {}
+            continue
+        if mode is None or ':' not in line:
+            continue
+        key, value = line.strip().split(':', 1)
+        mapping[mode][key.strip()] = value.strip()
+    for mode, spec in mapping.items():
+        if 'capture' in spec:
+            spec['capture'] = float(spec['capture'])
+    return mapping
 
 
 @lru_cache(maxsize=4)
@@ -280,7 +308,7 @@ class ParticleSwarmRust(ParticleSwarmC):
 POLICIES = {'double_dqn': DoubleDqn, 'pso': ParticleSwarm, 'ppo': Ppo,
             'double_dqn_c': DoubleDqnC, 'ppo_c': PpoC, 'pso_c': ParticleSwarmC,
             'double_dqn_rust': DoubleDqnRust, 'ppo_rust': PpoRust, 'pso_rust': ParticleSwarmRust}
-LEARNED_MODES = tuple(POLICIES)              # the three algorithms in Python, C and Rust
+LEARNED_MODES = tuple(POLICIES)              # the three algorithms in Python, C and Rust (no v2)
 
 
 class HybridPolicy:
@@ -305,8 +333,62 @@ class HybridPolicy:
                 'learned_now': bool(self.switch.last_learned[0])}
 
 
+class V2Policy:
+    """Retrained mapless mode: weight file and default capture come from navigation_v2.yaml."""
+    mode_key = None
+
+    def __init__(self):
+        spec = load_v2_config()[self.mode_key]
+        path = share_config(spec['weight'])
+        backend = spec['backend']
+        self.backend = backend
+        if backend in ('c', 'rust'):
+            self.model = load_native(str(path), backend)
+        else:
+            self.model = load_model(str(path), spec['algorithm'])
+        self.default_capture = float(spec.get('capture', 0.5))
+        self.checkpoint = spec['weight']
+
+    def act(self, obs):
+        return act(self.model, obs)
+
+    def outputs(self, obs):
+        if hasattr(self.model, 'outputs'):
+            return self.model.outputs(obs)
+        return act(self.model, obs)
+
+
+class DoubleDqnV2(V2Policy):
+    mode_key = 'double_dqn_v2'
+
+
+class PpoV2(V2Policy):
+    mode_key = 'ppo_v2'
+
+
+class DoubleDqnCV2(V2Policy):
+    mode_key = 'double_dqn_c_v2'
+
+
+class PpoCV2(V2Policy):
+    mode_key = 'ppo_c_v2'
+
+
+class DoubleDqnRustV2(V2Policy):
+    mode_key = 'double_dqn_rust_v2'
+
+
+class PpoRustV2(V2Policy):
+    mode_key = 'ppo_rust_v2'
+
+
 POLICIES['gap'] = GapFollow
 POLICIES.update({f'hybrid_{mode}': partial(HybridPolicy, mode) for mode in LEARNED_MODES})
+POLICIES.update({
+    'double_dqn_v2': DoubleDqnV2, 'ppo_v2': PpoV2,
+    'double_dqn_c_v2': DoubleDqnCV2, 'ppo_c_v2': PpoCV2,
+    'double_dqn_rust_v2': DoubleDqnRustV2, 'ppo_rust_v2': PpoRustV2,
+})
 POLICY_MODES = tuple(POLICIES)
 
 
@@ -322,7 +404,14 @@ class MaplessFollower:
         self.speed = float(settings.get('speed', env.FLEET_SPEED))
         self.max_w = float(settings.get('max_w', env.FLEET_TURN))
         self.goal_tolerance = float(settings.get('goal_tolerance', env.GOAL_TOLERANCE))
-        self.capture = float(settings.get('capture', 0.) if capture is None else capture)
+        if capture is not None:
+            self.capture = float(capture)
+        elif 'capture' in settings:
+            self.capture = float(settings['capture'])
+        elif mode in V2_MODES:
+            self.capture = float(load_v2_config()[mode].get('capture', 0.5))
+        else:
+            self.capture = 0.
         self.policy = POLICIES[mode]()
         self.goal = None
         self.action, self.decided_at = None, -math.inf

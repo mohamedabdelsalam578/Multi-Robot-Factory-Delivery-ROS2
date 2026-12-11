@@ -1,0 +1,308 @@
+{
+  "double_dqn/c": {
+    "mode": "double_dqn_c_v2",
+    "algorithm": "double_dqn",
+    "backend": "c",
+    "huber": "1",
+    "seed": "34",
+    "steps": "3000000",
+    "shipped": false,
+    "source": "double_dqn_h1_c_s34_3000000.npz",
+    "sha": "cd3d971c7922d95e",
+    "validation": {
+      "0.0": {
+        "episodes": "200",
+        "reached": "140",
+        "collisions": "20",
+        "zone": "0",
+        "timeouts": "40",
+        "near_goal_timeouts": "14",
+        "mean_time_s": "28.064999999999998"
+      },
+      "0.5": {
+        "episodes": "200",
+        "reached": "153",
+        "collisions": "20",
+        "zone": "0",
+        "timeouts": "27",
+        "near_goal_timeouts": "1",
+        "mean_time_s": "27.18954248366013"
+      }
+    },
+    "test": {
+      "0.0": {
+        "episodes": "200",
+        "reached": "131",
+        "collisions": "26",
+        "zone": "1",
+        "timeouts": "43",
+        "near_goal_timeouts": "9",
+        "mean_time_s": "26.235114503816796"
+      },
+      "0.5": {
+        "episodes": "200",
+        "reached": "140",
+        "collisions": "26",
+        "zone": "1",
+        "timeouts": "34",
+        "near_goal_timeouts": "0",
+        "mean_time_s": "25.04"
+      }
+    }
+  },
+  "double_dqn/python": {
+    "mode": "double_dqn_v2",
+    "algorithm": "double_dqn",
+    "backend": "python",
+    "huber": "1",
+    "seed": "34",
+    "steps": "3000000",
+    "shipped": false,
+    "source": "double_dqn_h1_python_s34_3000000.zip",
+    "sha": "a1280d39bbfd4d32",
+    "validation": {
+      "0.0": {
+        "episodes": "200",
+        "reached": "148",
+        "collisions": "32",
+        "zone": "0",
+        "timeouts": "20",
+        "near_goal_timeouts": "3",
+        "mean_time_s": "28.031081081081084"
+      },
+      "0.5": {
+        "episodes": "200",
+        "reached": "149",
+        "collisions": "32",
+        "zone": "0",
+        "timeouts": "19",
+        "near_goal_timeouts": "2",
+        "mean_time_s": "27.055033557046986"
+      }
+    },
+    "test": {
+      "0.0": {
+        "episodes": "200",
+        "reached": "140",
+        "collisions": "27",
+        "zone": "0",
+        "timeouts": "33",
+        "near_goal_timeouts": "2",
+        "mean_time_s": "25.965000000000003"
+      },
+      "0.5": {
+        "episodes": "200",
+        "reached": "141",
+        "collisions": "27",
+        "zone": "0",
+        "timeouts": "32",
+        "near_goal_timeouts": "1",
+        "mean_time_s": "25.153900709219858"
+      }
+    }
+  },
+  "double_dqn/rust": {
+    "mode": "double_dqn_rust_v2",
+    "algorithm": "double_dqn",
+    "backend": "rust",
+    "huber": "1",
+    "seed": "34",
+    "steps": "3000000",
+    "shipped": false,
+    "source": "double_dqn_h1_rust_s34_3000000.npz",
+    "sha": "67f865721cb3d01e",
+    "validation": {
+      "0.0": {
+        "episodes": "200",
+        "reached": "140",
+        "collisions": "20",
+        "zone": "0",
+        "timeouts": "40",
+        "near_goal_timeouts": "14",
+        "mean_time_s": "28.064999999999998"
+      },
+      "0.5": {
+        "episodes": "200",
+        "reached": "153",
+        "collisions": "20",
+        "zone": "0",
+        "timeouts": "27",
+        "near_goal_timeouts": "1",
+        "mean_time_s": "27.18954248366013"
+      }
+    },
+    "test": {
+      "0.0": {
+        "episodes": "200",
+        "reached": "131",
+        "collisions": "26",
+        "zone": "1",
+        "timeouts": "43",
+        "near_goal_timeouts": "9",
+        "mean_time_s": "26.235114503816796"
+      },
+      "0.5": {
+        "episodes": "200",
+        "reached": "140",
+        "collisions": "26",
+        "zone": "1",
+        "timeouts": "34",
+        "near_goal_timeouts": "0",
+        "mean_time_s": "25.04"
+      }
+    }
+  },
+  "ppo/c": {
+    "mode": "ppo_c_v2",
+    "algorithm": "ppo",
+    "backend": "c",
+    "huber": "",
+    "seed": "31",
+    "steps": "3000000",
+    "shipped": false,
+    "source": "ppo_c_s31_3000000.npz",
+    "sha": "f7f705284789c862",
+    "validation": {
+      "0.0": {
+        "episodes": "200",
+        "reached": "134",
+        "collisions": "30",
+        "zone": "0",
+        "timeouts": "36",
+        "near_goal_timeouts": "6",
+        "mean_time_s": "25.473134328358206"
+      },
+      "0.5": {
+        "episodes": "200",
+        "reached": "140",
+        "collisions": "30",
+        "zone": "0",
+        "timeouts": "30",
+        "near_goal_timeouts": "0",
+        "mean_time_s": "24.84857142857143"
+      }
+    },
+    "test": {
+      "0.0": {
+        "episodes": "200",
+        "reached": "128",
+        "collisions": "33",
+        "zone": "0",
+        "timeouts": "39",
+        "near_goal_timeouts": "5",
+        "mean_time_s": "23.546093750000004"
+      },
+      "0.5": {
+        "episodes": "200",
+        "reached": "133",
+        "collisions": "33",
+        "zone": "0",
+        "timeouts": "34",
+        "near_goal_timeouts": "0",
+        "mean_time_s": "23.127067669172934"
+      }
+    }
+  },
+  "ppo/python": {
+    "mode": "ppo_v2",
+    "algorithm": "ppo",
+    "backend": "python",
+    "huber": "",
+    "seed": "a1",
+    "steps": "",
+    "shipped": true,
+    "source": "ppo.zip",
+    "sha": "ce71cc26092c69e4",
+    "validation": {
+      "0.0": {
+        "episodes": "200",
+        "reached": "154",
+        "collisions": "23",
+        "zone": "1",
+        "timeouts": "23",
+        "near_goal_timeouts": "3",
+        "mean_time_s": "26.264935064935067"
+      },
+      "0.5": {
+        "episodes": "200",
+        "reached": "155",
+        "collisions": "23",
+        "zone": "1",
+        "timeouts": "22",
+        "near_goal_timeouts": "2",
+        "mean_time_s": "25.916774193548388"
+      }
+    },
+    "test": {
+      "0.0": {
+        "episodes": "200",
+        "reached": "133",
+        "collisions": "35",
+        "zone": "1",
+        "timeouts": "32",
+        "near_goal_timeouts": "3",
+        "mean_time_s": "24.18045112781955"
+      },
+      "0.5": {
+        "episodes": "200",
+        "reached": "137",
+        "collisions": "35",
+        "zone": "1",
+        "timeouts": "28",
+        "near_goal_timeouts": "0",
+        "mean_time_s": "23.724817518248177"
+      }
+    }
+  },
+  "ppo/rust": {
+    "mode": "ppo_rust_v2",
+    "algorithm": "ppo",
+    "backend": "rust",
+    "huber": "",
+    "seed": "31",
+    "steps": "3000000",
+    "shipped": false,
+    "source": "ppo_rust_s31_3000000.npz",
+    "sha": "1339b61577a5fd9a",
+    "validation": {
+      "0.0": {
+        "episodes": "200",
+        "reached": "134",
+        "collisions": "30",
+        "zone": "0",
+        "timeouts": "36",
+        "near_goal_timeouts": "6",
+        "mean_time_s": "25.473134328358206"
+      },
+      "0.5": {
+        "episodes": "200",
+        "reached": "140",
+        "collisions": "30",
+        "zone": "0",
+        "timeouts": "30",
+        "near_goal_timeouts": "0",
+        "mean_time_s": "24.84857142857143"
+      }
+    },
+    "test": {
+      "0.0": {
+        "episodes": "200",
+        "reached": "128",
+        "collisions": "33",
+        "zone": "0",
+        "timeouts": "39",
+        "near_goal_timeouts": "5",
+        "mean_time_s": "23.546093750000004"
+      },
+      "0.5": {
+        "episodes": "200",
+        "reached": "133",
+        "collisions": "33",
+        "zone": "0",
+        "timeouts": "34",
+        "near_goal_timeouts": "0",
+        "mean_time_s": "23.127067669172934"
+      }
+    }
+  }
+}
