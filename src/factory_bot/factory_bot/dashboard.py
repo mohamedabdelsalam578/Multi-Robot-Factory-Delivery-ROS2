@@ -19,7 +19,7 @@ from PyQt5.QtWidgets import (QApplication, QMainWindow, QWidget, QLabel, QPushBu
                              QFrame, QVBoxLayout, QHBoxLayout, QGridLayout, QComboBox,
                              QStackedWidget, QScrollArea, QDialog, QDialogButtonBox,
                              QTableWidget, QTableWidgetItem, QHeaderView, QAbstractItemView,
-                             QSizePolicy, QFileDialog, QGraphicsColorizeEffect, QGraphicsScene)
+                             QSizePolicy, QFileDialog)
 
 from factory_bot.dashboard_state import (DashboardState, ROBOT_NAMES, age, topic_hz,
                                          real_time_factor, project_map, route_remaining,
@@ -36,7 +36,7 @@ SCREEN='#170f14'; SCREEN_EDGE='#674650'; SCREEN_TEXT='#f4e9d4'; SCREEN_MUTED='#c
 MONO_FAMILY='DejaVu Sans Mono'
 COLORS={'robot1':R1,'robot2':R2,'robot3':R3}
 MAP_COLORS={'robot1':'#9dd9c5','robot2':'#efbf82','robot3':'#9dce84'}
-ROBOT_VISUAL={'robot1':'blue','robot2':'amber','robot3':'amber'}
+ROBOT_VISUAL={'robot1':'blue','robot2':'amber','robot3':'green'}
 
 STYLE=f'''
 QMainWindow, QDialog {{ background: {BG}; color: {TEXT}; }}
@@ -113,15 +113,24 @@ def button(text, callback=None, primary=False, danger=False):
     return w
 
 
+class _NavCombo(QComboBox):
+    """Closed-combo width frozen to Phase 1 so longer A2 option labels only affect the popup."""
+
+    def __init__(self, width_hint, parent=None):
+        super().__init__(parent)
+        self._width_hint = width_hint
+        self.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.setMinimumContentsLength(1)
+
+    def sizeHint(self):
+        hint = super().sizeHint(); hint.setWidth(self._width_hint); return hint
+
+    def minimumSizeHint(self):
+        hint = super().minimumSizeHint(); hint.setWidth(self._width_hint); return hint
+
+
 def robot_pixmap(share,robot):
-    pix=QPixmap(str(share/f'models/dashboard/robot_{ROBOT_VISUAL[robot]}.png'))
-    if robot=='robot3':
-        scene=QGraphicsScene();item=scene.addPixmap(pix);effect=QGraphicsColorizeEffect()
-        effect.setColor(QColor(R3));effect.setStrength(1.);item.setGraphicsEffect(effect)
-        image=QImage(pix.size(),QImage.Format_ARGB32_Premultiplied);image.fill(Qt.transparent)
-        painter=QPainter(image);scene.render(painter,QRectF(image.rect()),QRectF(pix.rect()));painter.end()
-        pix=QPixmap.fromImage(image)
-    return pix
+    return QPixmap(str(share/f'models/dashboard/robot_{ROBOT_VISUAL[robot]}.png'))
 
 
 def clock_text(t):
@@ -394,26 +403,35 @@ class Dashboard(QMainWindow):
         self.map.collisions=json.loads((self.share/'models/industrial_factory/manifest.json').read_text())['collisions']
         self.map.selected.connect(self.select_robot);stage.box.addWidget(self.map,1)
         legend=QHBoxLayout();legend.setContentsMargins(16,7,16,0);legend.setSpacing(18)
-        self.robot_legend={}
+        self.robot_legend={};self.robot_legend_row=legend
         for robot in ROBOT_NAMES:
-            label=text_label('●  ROBOT 0'+robot[-1],9,COLORS[robot],False,True);legend.addWidget(label);self.robot_legend[robot]=label
+            label=text_label('●  ROBOT 0'+robot[-1],9,COLORS[robot],False,True);self.robot_legend[robot]=label
+            if robot in self.robots:legend.addWidget(label)
         for title,c in [('▰  RESTRICTED',RED),('▰  SLOW ZONE',R2)]:legend.addWidget(text_label(title,9,c,False,True))
         legend.addStretch();stage.box.addLayout(legend);leftbox.addWidget(stage,1)
         metrics=QHBoxLayout();metrics.setSpacing(10);self.metrics={}
         for key,title,suffix in [('delivered','DELIVERED','JOBS'),('queue','IN QUEUE','JOBS'),('moving','ON THE MOVE','/ '+str(len(self.robots))),('waits','TRAFFIC WAITS','EVENTS')]:
             m=Metric(title,suffix);self.metrics[key]=m;metrics.addWidget(m)
         leftbox.addLayout(metrics)
-        robotgrid=QGridLayout();robotgrid.setSpacing(12);self.robot_cards={}
-        for i,robot in enumerate(ROBOT_NAMES):
+        robotrow=QHBoxLayout();robotrow.setSpacing(12);self.robot_cards={};self.robot_card_row=robotrow
+        # Phase 1 used 122×88 for two cards. With three, shrink thumb width only (keep 88px
+        # height so the row — and thus the map — stay Phase 1 tall) so status text fits.
+        thumb_w=122 if len(self.robots)<=2 else 86
+        for robot in ROBOT_NAMES:
             card=Card();card.box.setContentsMargins(11,8,11,8);row=QHBoxLayout();row.setSpacing(6)
             im=QLabel();pix=robot_pixmap(self.share,robot)
-            im.setPixmap(pix.scaled(122,88,Qt.KeepAspectRatio,Qt.SmoothTransformation));im.setFixedSize(122,88);row.addWidget(im)
+            im.setPixmap(pix.scaled(thumb_w,88,Qt.KeepAspectRatio,Qt.SmoothTransformation));im.setFixedSize(thumb_w,88);row.addWidget(im)
             col=QVBoxLayout();col.setSpacing(3);col.addWidget(text_label('ROBOT 0'+robot[-1],12,COLORS[robot],True))
-            status=text_label('Waiting for telemetry',11,MUTED);goal=text_label('No active mission',11,MUTED);col.addWidget(status);col.addWidget(goal)
+            status=text_label('Waiting for telemetry',11,MUTED);goal=text_label('No active mission',11,MUTED)
+            if len(self.robots)>2:
+                for lab in (status,goal):lab.setMinimumWidth(0);lab.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
+            col.addWidget(status);col.addWidget(goal)
             inspect=button('Inspect →',lambda checked=False,r=robot:self.select_robot(r));inspect.setStyleSheet('padding: 4px 6px; border: none; background: transparent; text-align: left;')
-            col.addWidget(inspect);row.addLayout(col,1);card.box.addLayout(row);robotgrid.addWidget(card,i//2,i%2)
+            col.addWidget(inspect);row.addLayout(col,1);card.box.addLayout(row)
             self.robot_cards[robot]=(card,status,goal)
-        leftbox.addLayout(robotgrid)
+            if robot in self.robots:robotrow.addWidget(card)
+        leftbox.addLayout(robotrow)
+        self._fleet_layout=tuple(r for r in ROBOT_NAMES if r in self.robots)
         events=Card('ACTIVITY','LATEST EVENTS');events.box.setContentsMargins(14,10,14,10);events.box.setSpacing(4);self.activity=[]
         for _ in range(3):
             lab=text_label('—',11,MUTED);lab.setWordWrap(True);events.box.addWidget(lab);self.activity.append(lab)
@@ -491,14 +509,16 @@ class Dashboard(QMainWindow):
         box=QVBoxLayout(d);box.setContentsMargins(24,24,24,24);box.setSpacing(16)
         box.addWidget(text_label('NAVIGATION / SESSION DEFAULTS',11,MUTED,True,True))
         box.addWidget(text_label('Choose how the robots move',24,ACCENT,True))
-        hint=text_label('Applies to all robots when a new route leg starts. Active routes keep their current settings. Defaults reset when the fleet is restarted.',12,MUTED)
+        _fleet_word='both' if len(self.robots)==2 else 'all'
+        hint=text_label(f'Applies to {_fleet_word} robots when a new route leg starts. Active routes keep their current settings. Defaults reset when the fleet is restarted.',12,MUTED)
         hint.setWordWrap(True);box.addWidget(hint)
         initial=self.state.snapshot()['values'].get(SETTINGS_TOPIC,{})
         common=settings_consensus(initial.get('nodes',{}))
         controls={};row=QHBoxLayout();row.setSpacing(16)
         for key,title,options in [('algorithm','Global router',PLANNERS),('controller','Navigation mode',CONTROLLERS)]:
             col=QVBoxLayout();col.setSpacing(8);col.addWidget(text_label(title,12,TEXT,True))
-            combo=QComboBox();combo.setAccessibleName(title);combo.setObjectName('navigation_'+key)
+            # Phase 1 closed widths: algorithm sizeHint 98, controller 338 (longer A2 labels stay in the popup).
+            combo=_NavCombo(98 if key=='algorithm' else 338);combo.setAccessibleName(title);combo.setObjectName('navigation_'+key)
             for label,value in options:
                 combo.addItem('Normal · '+label if value in ('pure_pursuit','pid') else label,value)
             value=common.get(key)
@@ -507,10 +527,13 @@ class Dashboard(QMainWindow):
                 combo.insertItem(0,'Mixed / choose one',None);combo.setCurrentIndex(0)
             controls[key]=combo;col.addWidget(combo);row.addLayout(col,1)
         box.addLayout(row)
-        detail=text_label('A*: heuristic search  /  Dijkstra: path cost  /  BFS: grid steps\nPID: heading correction  /  Pure pursuit: path lookahead (both follow the router\'s route)\nDouble DQN, PPO, PSO: planner-free, no route; they steer from the lidar and zone beams to the goal, so the router is not used\n(C) / (Rust): the same policy trained and run natively in C or Rust',11,MUTED,False,True)
+        detail=text_label('A*: heuristic search  /  Dijkstra: path cost  /  BFS: grid steps\nPID: heading correction  /  Pure pursuit: path lookahead (both follow the router\'s route)\nDouble DQN, PPO, PSO: planner-free, no route; they steer from the lidar and zone beams to the goal, so the router is not used\n(C) / (Rust): the same policy trained and run natively in C or Rust\nQ-learning: route from a learned table (A* if blocked)  /  v2: retrained weights with goal capture (ppo_v2 keeps the Assignment 1 weights)',11,MUTED,False,True)
         detail.setWordWrap(True);box.addWidget(detail)
         current=Card('SAMPLE DEFAULTS' if self.state.preview else 'READ FROM ROS');current_values=text_label('',12,TEXT,False,True)
-        current_values.setWordWrap(True);current_values.setMinimumHeight(current_values.fontMetrics().lineSpacing()*3+8)
+        # Phase 1 used lineSpacing*3+8 for fleet_manager + two navigators; scale with target count.
+        _nav_lines=len(navigation_targets(self.robots))
+        current_values.setWordWrap(True);current_values.setSizePolicy(QSizePolicy.Preferred,QSizePolicy.Minimum)
+        current_values.setMinimumHeight(current_values.fontMetrics().lineSpacing()*_nav_lines+8)
         current.box.addWidget(current_values);box.addWidget(current)
         note=text_label('',12,MUTED);note.setWordWrap(True);note.setAccessibleName('Navigation settings status');box.addWidget(note)
         buttons=QHBoxLayout();buttons.addWidget(button('Close',d.reject));buttons.addStretch()
@@ -533,6 +556,7 @@ class Dashboard(QMainWindow):
                 labels=[display_option(values.get(k),PLANNERS if k=='algorithm' else CONTROLLERS) for k in keys]
                 lines.append(target+'  /  '+' + '.join(labels))
             set_text(current_values,'\n'.join(lines))
+            current_values.setMinimumHeight(current_values.fontMetrics().lineSpacing()*max(1,len(lines))+8)
             confirmed=False
             if last_submit[0]:
                 request,stamp=last_submit[0]
@@ -556,7 +580,10 @@ class Dashboard(QMainWindow):
         def clear_error(*_):form_error[0]='';last_submit[0]=None;refresh()
         for combo in controls.values():combo.currentIndexChanged.connect(clear_error)
         apply.clicked.connect(submit);timer=QTimer(d);timer.timeout.connect(refresh);timer.start(250)
-        refresh();d.exec_();timer.stop()
+        refresh()
+        # Three+ robots: grow height so the scaled SAMPLE DEFAULTS lines are not clipped; keep Phase 1 width.
+        if len(self.robots)>2:d.resize(570,d.sizeHint().height())
+        d.exec_();timer.stop()
 
     def send(self,kind,payload):
         if self.bridge is None:
@@ -615,8 +642,18 @@ class Dashboard(QMainWindow):
             self.robots=s['robots'];self.robotbox.blockSignals(True);self.robotbox.clear()
             self.robotbox.addItems(['Robot 0'+r[-1] for r in self.robots]);self.robotbox.blockSignals(False)
             self.select_robot(self.current_robot if self.current_robot in self.robots else self.robots[0])
-        for robot,(card,*_) in self.robot_cards.items():
-            card.setVisible(robot in self.robots);self.robot_legend[robot].setVisible(robot in self.robots)
+        # Keep unused cards/legend labels out of their rows — hidden widgets still widen minimumSize.
+        shown=tuple(r for r in ROBOT_NAMES if r in self.robots)
+        if getattr(self,'_fleet_layout',None)!=shown:
+            self._fleet_layout=shown
+            for card,*_ in self.robot_cards.values():
+                if self.robot_card_row.indexOf(card)>=0:self.robot_card_row.removeWidget(card);card.hide()
+            for i,robot in enumerate(shown):
+                card=self.robot_cards[robot][0];self.robot_card_row.insertWidget(i,card);card.show()
+            for lab in self.robot_legend.values():
+                if self.robot_legend_row.indexOf(lab)>=0:self.robot_legend_row.removeWidget(lab);lab.hide()
+            for i,robot in enumerate(shown):
+                lab=self.robot_legend[robot];self.robot_legend_row.insertWidget(i,lab);lab.show()
         set_text(self.metrics['moving'].suffix,'/ '+str(len(self.robots)))
         fresh=age(s,'/fleet/state',now)<3 and not s['error'] and not s['preview']
         settings=v.get(SETTINGS_TOPIC,{})

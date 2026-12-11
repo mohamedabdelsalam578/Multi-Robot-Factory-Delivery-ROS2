@@ -90,10 +90,11 @@ def test_two_robot_telemetry_restores_two_cards_camera_choices_and_metrics(windo
     w.select_robot('robot2');assert bridge.cameras[-1]=='robot2'
 
 
-def test_green_dashboard_thumbnail_is_distinct_without_an_extra_asset(window):
+def test_green_dashboard_thumbnail_is_hue_shifted_asset(window):
     from factory_bot.dashboard import robot_pixmap
     import numpy as np
     _,w,_=window
+    assert (w.share/'models/dashboard/robot_green.png').is_file()
     def pixels(robot):
         image=robot_pixmap(w.share,robot).toImage().convertToFormat(17)  # RGBA8888
         pointer=image.bits();pointer.setsize(image.byteCount())
@@ -116,3 +117,23 @@ def test_overview_robot_cards_fit_1000px_with_three_and_two_unchanged(window):
     assert not w2.robot_cards['robot1'][0].isHidden() and not w2.robot_cards['robot2'][0].isHidden()
     assert w2.robot_cards['robot3'][0].isHidden()
     w2.close();app.processEvents()
+
+
+def test_overview_three_robot_cards_one_row_no_scroll_at_1440x960(window):
+    """Regressions from the Assignment 2 2-column robot grid: one row, page fits."""
+    from PyQt5.QtWidgets import QScrollArea
+    app,w,_=window
+    w.resize(1440,960);w.show();app.processEvents();w.refresh();app.processEvents()
+    cards=[w.robot_cards[r][0] for r in ('robot1','robot2','robot3')]
+    assert all(c.isVisible() for c in cards)
+    ys={c.mapTo(w,c.rect().topLeft()).y() for c in cards}
+    assert len(ys)==1
+    widths=sorted({c.width() for c in cards})
+    assert max(widths)-min(widths)<=1 and min(widths)>200
+    left=w.pages.widget(0).widget().layout().itemAt(0).widget()
+    left_right=left.mapTo(w,left.rect().topRight()).x()
+    assert all(c.mapTo(w,c.rect().topRight()).x()<=left_right+1 for c in cards)
+    scroll=w.pages.widget(0)
+    assert isinstance(scroll,QScrollArea) and scroll.verticalScrollBar().maximum()==0
+    leftbox=left.layout();activity=leftbox.itemAt(leftbox.count()-1).widget()
+    assert activity.mapTo(w,activity.rect().bottomLeft()).y()<=w.height()

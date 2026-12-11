@@ -51,7 +51,9 @@ class OccupancyView(QWidget):
             pos = point(station['x'], station['y']); p.setPen(QColor('#c4b19d'))
             if not rect.contains(pos): continue
             p.setClipping(False); p.drawEllipse(pos, 3, 3)
-            offset = 15 if name == 'HOME_1' else 29 if name == 'HOME_2' else 43 if name == 'HOME_3' else -5
+            # HOME_1 / HOME_2 stay below the marker (Phase 1). HOME_3 and cargo sit above (-5)
+            # so cream glyphs clear the bottom wall (HEAD used HOME_3=+43; baseline sat on the wall).
+            offset = 15 if name == 'HOME_1' else 29 if name == 'HOME_2' else -5
             p.drawText(pos+QPointF(6, offset), name.replace('_', ' '))
         p.setClipRect(rect)
         colors = {'robot1': '#94cdbd', 'robot2': '#dfb582', 'robot3': '#8fbf7a'}
